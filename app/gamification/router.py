@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 

@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * A small, quiet brand mark used wherever the product previously showed a mascot.
  * Keeping the component API makes the rest of the application independent of its look.

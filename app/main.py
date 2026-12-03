@@ -1,13 +1,14 @@
-from fastapi import FastAPI, Request, Query
+from fastapi import FastAPI, Request, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
 import logging
+import json
 
 from app.core.config import settings
 from app.core.auth import AuthMiddleware
 from app.core.errors import register_error_handlers
 from app.core.database import supabase
-from app.core.models import HealthResponse, CatalogItem, UsageResponse, GamificationResponse
+from app.core.models import HealthResponse, CatalogItem
 
 from app.profile.router import router as profile_router
 from app.gamification.router import router as gamification_router
@@ -133,6 +134,9 @@ async def get_roadmap(request: Request):
         "id": roadmap["id"],
         "goal_role": roadmap.get("goal_role"),
         "goal_company": roadmap.get("goal_company"),
+        "current_state": roadmap.get("current_state") or {},
+        "target_state": roadmap.get("target_state") or {},
+        "readiness_score": roadmap.get("readiness_score"),
         "status": roadmap.get("status"),
         "generated_at": roadmap.get("generated_at"),
         "version": roadmap.get("version"),
@@ -140,11 +144,45 @@ async def get_roadmap(request: Request):
     }
 
 
+@app.patch("/api/roadmap/steps/{step_id}/tasks", tags=["roadmap"])
+async def update_roadmap_step_tasks(step_id: int, request: Request, body: Optional[dict] = None):
+    from app.core.auth import get_current_user
+
+    user = await get_current_user(request)
+    tasks = body.get("tasks") if body else None
+    if not isinstance(tasks, list):
+        raise HTTPException(status_code=422, detail="tasks must be a list")
+
+    roadmap_resp = (
+        supabase.table("roadmaps")
+        .select("id")
+        .eq("user_id", user["id"])
+        .eq("status", "active")
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not roadmap_resp.data:
+        raise HTTPException(status_code=404, detail="Active roadmap not found")
+
+    roadmap_id = roadmap_resp.data[0]["id"]
+    step_resp = (
+        supabase.table("roadmap_steps")
+        .update({"tasks": tasks})
+        .eq("id", step_id)
+        .eq("roadmap_id", roadmap_id)
+        .execute()
+    )
+    if not step_resp.data:
+        raise HTTPException(status_code=404, detail="Roadmap step not found")
+    return {"tasks": step_resp.data[0].get("tasks", tasks)}
+
+
 @app.post("/api/roadmap/regenerate", tags=["roadmap"])
 async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     from app.core.auth import get_current_user
     from app.llm.rate_limiter import per_user_rate_limiter
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timezone
     
     user = await get_current_user(request)
     user_id = user["id"]
@@ -166,9 +204,59 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     
     skills_resp = supabase.table("skills").select("name, level").eq("user_id", user_id).execute()
     current_skills = skills_resp.data or []
+    certs_resp = supabase.table("certifications").select("name, issuer").eq("user_id", user_id).execute()
+    current_certifications = certs_resp.data or []
+
+    from app.match.engine import MatchEngine
+    from app.match.router import _get_generic_requirements
+
+    job_requirements = _get_generic_requirements(goal_role)
+    if goal_company:
+        try:
+            cached_requirements = (
+                supabase.table("job_requirements_cache")
+                .select("requirements")
+                .eq("company", goal_company.strip())
+                .eq("role", goal_role.strip())
+                .order("fetched_at", desc=True)
+                .limit(1)
+                .execute()
+            )
+            if cached_requirements.data:
+                cached_value = cached_requirements.data[0].get("requirements", {})
+                if isinstance(cached_value, str):
+                    cached_value = json.loads(cached_value)
+                if isinstance(cached_value, dict):
+                    job_requirements = cached_value
+        except Exception as error:
+            logger.warning("Could not load company requirements for roadmap: %s", error)
+
+    match_result = MatchEngine().calculate_match(current_skills, current_certifications, job_requirements)
+    match_gaps = [gap.get("skill", "") for gap in match_result["missing"] if gap.get("skill")]
+    target_skills = list(dict.fromkeys(
+        (job_requirements.get("required_skills") or []) + (job_requirements.get("preferred_skills") or [])
+    ))
+    target_certifications = job_requirements.get("certifications") or []
+
+    current_state = {
+        "skills": current_skills,
+        "certifications": current_certifications,
+    }
+    target_state = {
+        "skills": target_skills,
+        "certifications": target_certifications,
+    }
     
     from app.llm.client import llm_client
-    roadmap_data = await llm_client.plan_roadmap(goal_role, current_skills, [])
+    roadmap_data = await llm_client.plan_roadmap(
+        goal_role,
+        current_skills,
+        match_gaps,
+        goal_company=goal_company or "any company",
+        certifications=current_certifications,
+        target_skills=target_skills,
+        target_certifications=target_certifications,
+    )
     
     existing_roadmap_resp = (
         supabase.table("roadmaps")
@@ -190,6 +278,9 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
         "user_id": user_id,
         "goal_role": goal_role,
         "goal_company": goal_company,
+        "current_state": current_state,
+        "target_state": target_state,
+        "readiness_score": match_result["percent"],
         "status": "active",
         "version": new_version,
     }).execute()
@@ -200,7 +291,19 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     roadmap_id = roadmap_create.data[0]["id"]
     
     steps_to_insert = []
-    for i, step in enumerate(roadmap_data.get("steps", [])):
+    for i, step in enumerate(roadmap_data or []):
+        task_titles = step.get("tasks") or [
+            f"Review the core concepts for {step.get('skill_name') or goal_role}",
+            f"Complete a practical exercise for {step.get('skill_name') or goal_role}",
+            "Write down key takeaways and remaining questions",
+        ]
+        tasks = [
+            {"title": task.get("title", "").strip(), "completed": bool(task.get("completed", False))}
+            if isinstance(task, dict)
+            else {"title": str(task).strip(), "completed": False}
+            for task in task_titles
+            if (task.get("title", "").strip() if isinstance(task, dict) else str(task).strip())
+        ]
         steps_to_insert.append({
             "roadmap_id": roadmap_id,
             "order_index": i,
@@ -209,6 +312,7 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
             "skill_name": step.get("skill_name", ""),
             "estimated_hours": step.get("estimated_hours"),
             "status": "not_started",
+            "tasks": tasks,
         })
     
     if steps_to_insert:
@@ -228,6 +332,9 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
         "id": roadmap_id,
         "goal_role": goal_role,
         "goal_company": goal_company,
+        "current_state": current_state,
+        "target_state": target_state,
+        "readiness_score": match_result["percent"],
         "version": new_version,
         "steps": final_steps.data or [],
         "generated_at": datetime.now(timezone.utc).isoformat(),

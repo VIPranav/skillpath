@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,9 +23,11 @@ import {
   useToast,
 } from '../../design';
 import { api } from '../../api';
+import { useAuth } from '../../auth';
 
 const STEPS = [
   { id: 'welcome', label: 'Welcome', icon: Rocket },
+  { id: 'profile', label: 'Profile', icon: User },
   { id: 'goal', label: 'Goal', icon: Target },
   { id: 'company', label: 'Company', icon: Building2 },
   { id: 'resume', label: 'Resume', icon: FileUp },
@@ -41,6 +43,31 @@ const SUGGESTED_COMPANIES = [
   'Netflix',
   'Stripe',
   'Shopify',
+  'OpenAI',
+  'Anthropic',
+  'NVIDIA',
+  'Adobe',
+  'Salesforce',
+  'Uber',
+  'Airbnb',
+  'Atlassian',
+  'Figma',
+  'Spotify',
+  'Datadog',
+  'Cloudflare',
+];
+
+const SUGGESTED_ROLES = [
+  'Software Engineer',
+  'Frontend Developer',
+  'Backend Engineer',
+  'Full-Stack Developer',
+  'Data Analyst',
+  'Data Scientist',
+  'AI & ML Engineer',
+  'Cloud & DevOps Engineer',
+  'Product Manager',
+  'UX Designer',
 ];
 
 const slideVariants = {
@@ -121,6 +148,54 @@ function WelcomeStep({ onNext }) {
   );
 }
 
+function ProfileDetailsStep({ name, onNameChange, skills, onSkillsChange, certifications, onCertificationsChange, onNext, onBack }) {
+  const reducedMotion = usePrefersReducedMotion();
+  return (
+    <motion.div
+      initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.35 }}
+      className="py-2"
+    >
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-900 text-base font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          P
+        </div>
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Tell us where you're starting</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Add your name, skills, and completed certifications.</p>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="onboarding-name" className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Your name</label>
+          <input id="onboarding-name" value={name} onChange={(event) => onNameChange(event.target.value)} placeholder="Your name" className="field" />
+        </div>
+        <div>
+          <label htmlFor="onboarding-skills" className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Skills you already have</label>
+          <textarea id="onboarding-skills" value={skills} onChange={(event) => onSkillsChange(event.target.value)} placeholder="Python, SQL, React" rows={3} className="field resize-y" />
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Separate skills with commas. You can update levels from your profile later.</p>
+        </div>
+        <div>
+          <label htmlFor="onboarding-certifications" className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Certifications completed</label>
+          <textarea id="onboarding-certifications" value={certifications} onChange={(event) => onCertificationsChange(event.target.value)} placeholder="AWS Certified Cloud Practitioner" rows={2} className="field resize-y" />
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Separate certifications with commas. Leave blank if you have none yet.</p>
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center justify-between">
+        <Button variant="ghost" onClick={() => { sound.click(); onBack(); }}>
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
+        <Button size="lg" disabled={!name.trim()} onClick={() => { sound.click(); onNext(); }}>
+          Next
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
 function GoalStep({ value, onChange, onNext, onBack }) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -172,6 +247,24 @@ function GoalStep({ value, onChange, onNext, onBack }) {
           placeholder="e.g., Senior Frontend Engineer"
           className="field"
         />
+      </div>
+
+      <p className="mb-3 text-xs font-medium text-zinc-500 dark:text-zinc-400">Popular roles:</p>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {SUGGESTED_ROLES.map((role) => (
+          <button
+            key={role}
+            type="button"
+            onClick={() => { sound.click(); onChange(role); setCareers([]); setSearch(''); }}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              value === role
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
+            }`}
+          >
+            {role}
+          </button>
+        ))}
       </div>
 
       {loading && (
@@ -404,19 +497,63 @@ function ResumeStep({ file, onFileChange, onNext, onBack }) {
   );
 }
 
-function SummaryStep({ goal, company, hasResume, onStart, onBack }) {
+function SummaryStep({ name, skills, certifications, goal, company, hasResume, onStart, onBack }) {
   const reducedMotion = usePrefersReducedMotion();
+  const toast = useToast();
   const [starting, setStarting] = useState(false);
+  const [generationStage, setGenerationStage] = useState('');
+  const [generationError, setGenerationError] = useState('');
 
   const handleStart = async () => {
     setStarting(true);
+    setGenerationError('');
     try {
+      setGenerationStage('Saving your profile...');
+      await api.updateProfile({ display_name: name.trim() });
+
+      const currentSkills = await api.getSkills();
+      const existingSkillNames = new Set((currentSkills || []).map((skill) => skill.name.toLowerCase()));
+      const skillsToAdd = skills.split(',').map((item) => item.trim()).filter(Boolean);
+      setGenerationStage(`Saving ${skillsToAdd.length} skill${skillsToAdd.length === 1 ? '' : 's'}...`);
+      for (const skillName of skillsToAdd) {
+        if (!existingSkillNames.has(skillName.toLowerCase())) {
+          await api.addSkill({ name: skillName, level: 0, source: 'manual' });
+          existingSkillNames.add(skillName.toLowerCase());
+        }
+      }
+
+      const currentCertifications = await api.getCertifications();
+      const existingCertificationNames = new Set((currentCertifications || []).map((certification) => certification.name.toLowerCase()));
+      const certificationsToAdd = certifications.split(',').map((item) => item.trim()).filter(Boolean);
+      setGenerationStage(`Saving ${certificationsToAdd.length} certification${certificationsToAdd.length === 1 ? '' : 's'}...`);
+      for (const certificationName of certificationsToAdd) {
+        if (!existingCertificationNames.has(certificationName.toLowerCase())) {
+          await api.addCertification({ name: certificationName });
+          existingCertificationNames.add(certificationName.toLowerCase());
+        }
+      }
+
+      setGenerationStage('Saving your target role and company...');
       await api.setGoal({ target_role: goal, company: company || undefined });
+      if (company) {
+        setGenerationStage(`Researching ${company}...`);
+        try {
+          await api.researchJob({ company, role: goal });
+        } catch {
+          // Roadmap generation falls back to general role requirements if research is unavailable.
+        }
+      }
+      setGenerationStage('Generating your personalized roadmap...');
+      await api.regenerateRoadmap();
       sound.success();
       onStart();
-    } catch {
+    } catch (error) {
       sound.error();
+      const message = error?.message || 'Could not create your personalized roadmap. Please try again.';
+      setGenerationError(message);
+      toast.error(message);
       setStarting(false);
+      setGenerationStage('');
     }
   };
 
@@ -432,11 +569,20 @@ function SummaryStep({ goal, company, hasResume, onStart, onBack }) {
           P
         </div>
         <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">You're all set!</h2>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Here's your career plan summary:</p>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">We'll use your profile and target to build a personalized roadmap.</p>
       </div>
 
       <Card variant="tinted" className="mb-6">
         <dl className="space-y-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
+              <User className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Name</dt>
+              <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">{name}</dd>
+            </div>
+          </div>
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
               <Target className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
@@ -477,23 +623,52 @@ function SummaryStep({ goal, company, hasResume, onStart, onBack }) {
           Back
         </Button>
         <Button variant="primary" size="lg" loading={starting} onClick={handleStart}>
-          Start assessment
+          {starting ? generationStage || 'Building your roadmap...' : 'Build my roadmap'}
         </Button>
       </div>
+      {generationError && (
+        <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+          {generationError}
+        </p>
+      )}
     </motion.div>
   );
 }
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const toast = useToast();
   const reducedMotion = usePrefersReducedMotion();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [displayName, setDisplayName] = useState(user?.user_metadata?.display_name || user?.user_metadata?.full_name || '');
+  const [skills, setSkills] = useState('');
+  const [certifications, setCertifications] = useState('');
   const [goal, setGoal] = useState('');
   const [company, setCompany] = useState('');
   const [resumeFile, setResumeFile] = useState(null);
+
+  useEffect(() => {
+    async function hydrateProfile() {
+      try {
+        const [profile, currentSkills, currentCertifications] = await Promise.all([
+          api.getMe(),
+          api.getSkills(),
+          api.getCertifications(),
+        ]);
+        setDisplayName((current) => current || profile?.display_name || '');
+        setSkills((current) => current || (currentSkills || []).map((skill) => skill.name).join(', '));
+        setCertifications((current) => current || (currentCertifications || []).map((certification) => certification.name).join(', '));
+        setGoal((current) => current || profile?.goal_role || '');
+        setCompany((current) => current || profile?.goal_company || '');
+      } catch {
+        // New profiles may not have optional profile data yet.
+      }
+    }
+    hydrateProfile();
+  }, []);
 
   const goNext = () => {
     setDirection(1);
@@ -510,9 +685,9 @@ export function OnboardingPage() {
     setCurrentStep(index);
   };
 
-  const handleStartAssessment = () => {
-    toast.xp('Career assessment started! Good luck!');
-    navigate('/learn', { replace: true });
+  const handleRoadmapCreated = () => {
+    toast.success('Your personalized roadmap is ready.');
+    navigate('/dashboard', { replace: true });
   };
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
@@ -538,6 +713,18 @@ export function OnboardingPage() {
             >
               {currentStep === 0 && <WelcomeStep onNext={goNext} />}
               {currentStep === 1 && (
+                <ProfileDetailsStep
+                  name={displayName}
+                  onNameChange={setDisplayName}
+                  skills={skills}
+                  onSkillsChange={setSkills}
+                  certifications={certifications}
+                  onCertificationsChange={setCertifications}
+                  onNext={goNext}
+                  onBack={goBack}
+                />
+              )}
+              {currentStep === 2 && (
                 <GoalStep
                   value={goal}
                   onChange={setGoal}
@@ -545,7 +732,7 @@ export function OnboardingPage() {
                   onBack={goBack}
                 />
               )}
-              {currentStep === 2 && (
+              {currentStep === 3 && (
                 <CompanyStep
                   value={company}
                   onChange={setCompany}
@@ -553,7 +740,7 @@ export function OnboardingPage() {
                   onBack={goBack}
                 />
               )}
-              {currentStep === 3 && (
+              {currentStep === 4 && (
                 <ResumeStep
                   file={resumeFile}
                   onFileChange={setResumeFile}
@@ -561,12 +748,15 @@ export function OnboardingPage() {
                   onBack={goBack}
                 />
               )}
-              {currentStep === 4 && (
+              {currentStep === 5 && (
                 <SummaryStep
+                  name={displayName}
+                  skills={skills}
+                  certifications={certifications}
                   goal={goal}
                   company={company}
                   hasResume={!!resumeFile}
-                  onStart={handleStartAssessment}
+                  onStart={handleRoadmapCreated}
                   onBack={goBack}
                 />
               )}

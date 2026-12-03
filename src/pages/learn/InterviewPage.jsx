@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   Mic,
   Send,
   Check,
-  X,
   ChevronRight,
   ChevronLeft,
   Trophy,
@@ -15,23 +14,17 @@ import {
   AlertCircle,
   RotateCcw,
   Home,
-  Loader2,
   FileText,
   Sparkles,
   TrendingUp,
-  ArrowRight,
 } from 'lucide-react';
 import {
   Button,
   Card,
   Badge,
-  Modal,
   Mascot,
   Confetti,
   XPCounter,
-  LoadingState,
-  EmptyState,
-  ErrorState,
   useToast,
   usePrefersReducedMotion,
   sound,

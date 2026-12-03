@@ -132,6 +132,12 @@ export const api = {
     return USE_MOCK ? mockApi.regenerateRoadmap() : request('/roadmap/regenerate', { method: 'POST' });
   },
 
+  updateRoadmapStepTasks(stepId, tasks) {
+    return USE_MOCK
+      ? mockApi.updateRoadmapStepTasks(stepId, tasks)
+      : request(`/roadmap/steps/${encodeURIComponent(stepId)}/tasks`, { method: 'PATCH', body: { tasks } });
+  },
+
   researchJob(payload) {
     return USE_MOCK ? mockApi.researchJob(payload) : request('/jobs/research', { method: 'POST', body: payload });
   },

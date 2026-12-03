@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider, ToastProvider } from './design';
 import { AuthProvider, ProtectedRoute } from './auth';
@@ -18,6 +17,7 @@ import { RoadmapPage } from './pages/roadmap/RoadmapPage';
 import { MatchPage } from './pages/match/MatchPage';
 import { AgentLogPage } from './pages/agent-log/AgentLogPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
+import { CertificationsPage } from './pages/profile/CertificationsPage';
 import { PublicProfilePage } from './pages/profile/PublicProfilePage';
 import { MentorDrawer } from './components/mentor/MentorDrawer';
 
@@ -65,6 +65,7 @@ export default function App() {
                   <Route path="/match" element={<MatchPage />} />
                   <Route path="/agent-log" element={<AgentLogPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/profile/certifications" element={<CertificationsPage />} />
                   <Route path="/learn" element={<LearnPage />} />
                   <Route path="/interview" element={<InterviewPage />} />
                 </Route>

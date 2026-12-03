@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { User, MapPin, Calendar, Star, Award, Trophy, ArrowLeft, Sparkles, Target, Flame, Crown } from 'lucide-react';
+import { User, MapPin, Calendar, Star, Award, Trophy, ArrowLeft, Sparkles, Target, Crown } from 'lucide-react';
 import { Button, Card, Badge, AchievementBadge, XPCounter, StreakFlame, LoadingState, EmptyState, ErrorState } from '../../design';
 import { api } from '../../api';
 

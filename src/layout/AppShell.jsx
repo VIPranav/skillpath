@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -31,7 +31,7 @@ import {
 import { useMentor } from './MentorContext';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/roadmap', label: 'Roadmap', icon: Map },
   { to: '/learn', label: 'Learn', icon: Gamepad2 },
   { to: '/catalog', label: 'Catalog', icon: Compass },

@@ -458,14 +458,36 @@ class LLMClient:
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400 * 30)
         return data
 
-    async def plan_roadmap(self, goal_role: str, current_skills: list, match_gaps: list) -> list[dict]:
-        skills_str = ", ".join([f"{s.get('name', s)}" for s in current_skills[:10]]) if current_skills else "none identified"
-        gaps_str = ", ".join(match_gaps[:10]) if match_gaps else "general improvement"
+    async def plan_roadmap(
+        self,
+        goal_role: str,
+        current_skills: list,
+        match_gaps: list,
+        goal_company: str = "any company",
+        certifications: list = None,
+        target_skills: list = None,
+        target_certifications: list = None,
+    ) -> list[dict]:
+        skills_str = ", ".join(
+            f"{s.get('name', s)} ({s.get('level', 0)}%)" if isinstance(s, dict) else str(s)
+            for s in (current_skills or [])[:20]
+        ) or "none identified"
+        certifications_str = ", ".join(
+            cert.get("name", "") if isinstance(cert, dict) else str(cert)
+            for cert in (certifications or [])[:20]
+        ) or "none"
+        target_skills_str = ", ".join((target_skills or [])[:20]) or "not specified"
+        target_certifications_str = ", ".join((target_certifications or [])[:10]) or "none specified"
+        gaps_str = ", ".join((match_gaps or [])[:20]) or "general improvement"
 
         async def _generate():
             prompt = ROADMAP_PROMPT.format(
                 goal_role=goal_role,
+                goal_company=goal_company or "any company",
                 current_skills=skills_str,
+                certifications=certifications_str,
+                target_skills=target_skills_str,
+                target_certifications=target_certifications_str,
                 match_gaps=gaps_str,
             )
             result = await self.generate(
@@ -481,7 +503,8 @@ class LLMClient:
             except json.JSONDecodeError:
                 return []
 
-        data, cached = await get_cached_or_generate(f"roadmap:{goal_role}:{hash(skills_str)}", _generate, ttl_seconds=86400)
+        cache_key = f"roadmap:{goal_role}:{goal_company}:{hash(skills_str + certifications_str + target_skills_str + target_certifications_str + gaps_str)}"
+        data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400)
         return data
 
     async def score_interview(self, questions: list, answers: list, role: str) -> dict:

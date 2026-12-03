@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Optional, List, Dict, Any
 
-from fastapi import APIRouter, Request, HTTPException, Depends, Query
+from fastapi import APIRouter, Request, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.core.database import supabase

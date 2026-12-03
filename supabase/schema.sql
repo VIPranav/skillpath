@@ -107,6 +107,9 @@ CREATE TABLE roadmaps (
     user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     goal_role VARCHAR(100) NOT NULL,
     goal_company VARCHAR(100),
+    current_state JSONB NOT NULL DEFAULT '{}',
+    target_state JSONB NOT NULL DEFAULT '{}',
+    readiness_score DECIMAL(5,2),
     status roadmap_status DEFAULT 'draft',
     generated_at TIMESTAMPTZ DEFAULT NOW(),
     version INTEGER DEFAULT 1,
@@ -125,6 +128,7 @@ CREATE TABLE roadmap_steps (
     lesson_id INTEGER,
     status step_status DEFAULT 'not_started',
     estimated_hours DECIMAL(4,1),
+    tasks JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -383,13 +387,9 @@ CREATE POLICY "Users can insert own interviews" ON interview_sessions FOR INSERT
 CREATE POLICY "Users can update own interviews" ON interview_sessions FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Service role can do everything on interviews" ON interview_sessions FOR ALL USING (auth.role() = 'service_role');
 
--- Chat Messages RLS (via session -> user)
-CREATE POLICY "Users can view own chat messages" ON chat_messages FOR SELECT USING (
-    EXISTS (SELECT 1 FROM interview_sessions WHERE interview_sessions.id = chat_messages.session_id AND interview_sessions.user_id = auth.uid())
-);
-CREATE POLICY "Users can insert own chat messages" ON chat_messages FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM interview_sessions WHERE interview_sessions.id = chat_messages.session_id AND interview_sessions.user_id = auth.uid())
-);
+-- Chat Messages RLS
+CREATE POLICY "Users can view own chat messages" ON chat_messages FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users can insert own chat messages" ON chat_messages FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Service role can do everything on chat messages" ON chat_messages FOR ALL USING (auth.role() = 'service_role');
 
 -- Chat Summaries RLS
@@ -514,6 +514,7 @@ DECLARE
     cert_count INTEGER;
     assessment_count INTEGER;
     earned_badge_ids INTEGER[];
+    should_award BOOLEAN;
 BEGIN
     -- Get user stats
     SELECT * INTO user_profile FROM profiles WHERE id = p_user_id;

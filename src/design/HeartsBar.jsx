@@ -1,4 +1,3 @@
-import React from 'react';
 import { Heart } from 'lucide-react';
 
 export function HeartsBar({ hearts = 5, max = 5, maxHearts, compact = false, className = '' }) {

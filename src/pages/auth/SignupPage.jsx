@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Lock, Mail, Moon, Sun, User } from 'lucide-react';
-import { Badge, Button, useTheme, useToast } from '../../design';
+import { Button, useTheme, useToast } from '../../design';
 import { useAuth } from '../../auth';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function SignupPage() {
-  const { signup, loginDemo, isMockAuth } = useAuth();
+  const { signup, loginWithGoogle } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const toast = useToast();
   const navigate = useNavigate();
@@ -18,8 +18,9 @@ export function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [signupNotice, setSignupNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const validate = () => {
     const errors = {};
@@ -45,31 +46,37 @@ export function SignupPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    setSignupNotice('');
     if (!validate()) return;
 
     setSubmitting(true);
     try {
-      await signup(email.trim(), password, displayName.trim());
-      toast.success('Account created. Welcome to PathUp.');
-      navigate('/onboarding', { replace: true });
+      const { session } = await signup(email.trim(), password, displayName.trim());
+      if (session) {
+        toast.success('Account created. Welcome to PathUp.');
+        navigate('/onboarding', { replace: true });
+      } else {
+        setSignupNotice('Account created. Confirm your email, then sign in to finish setting up your profile and roadmap.');
+      }
     } catch (err) {
-      setFormError(err?.message || 'Unable to create account. Please try again.');
+      const message = err?.message || '';
+      setFormError(message.toLowerCase().includes('email rate limit exceeded')
+        ? 'Supabase has reached its email sending limit. Try Google sign-up, wait for the email quota to reset, or configure custom SMTP in Supabase Dashboard > Authentication > SMTP Settings. If you may already have an account, try signing in.'
+        : message || 'Unable to create account. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDemoLogin = async () => {
+  const handleGoogleSignup = async () => {
     setFormError('');
-    setDemoLoading(true);
+    setGoogleLoading(true);
     try {
-      await loginDemo();
-      toast.success('Signed in as Alex Rivera (demo account).');
-      navigate('/dashboard', { replace: true });
+      await loginWithGoogle('/onboarding');
     } catch (err) {
-      setFormError(err?.message || 'Could not start demo login.');
+      setFormError(err?.message || 'Could not start Google sign-up.');
     } finally {
-      setDemoLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -100,7 +107,6 @@ export function SignupPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Create your account</h1>
-            {isMockAuth && <Badge variant="neutral">Sandbox</Badge>}
           </div>
           <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
             Set up your profile and get a plan.
@@ -108,15 +114,11 @@ export function SignupPage() {
         </div>
 
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-soft dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
-          <div className="mb-5 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
-            <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Previewing the app?</p>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Use a pre-populated demo account.</p>
-            <Button variant="outline" size="sm" fullWidth loading={demoLoading} onClick={handleDemoLogin} className="mt-3">
-              Continue with demo account
-            </Button>
-          </div>
+          <Button variant="outline" fullWidth loading={googleLoading} disabled={submitting} onClick={handleGoogleSignup}>
+            Continue with Google
+          </Button>
 
-          <div className="mb-5 flex items-center gap-3">
+          <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
             <span className="text-xs text-zinc-400">or sign up with email</span>
             <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
@@ -129,6 +131,12 @@ export function SignupPage() {
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
+            </div>
+          )}
+
+          {signupNotice && (
+            <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+              {signupNotice}
             </div>
           )}
 
@@ -219,7 +227,7 @@ export function SignupPage() {
               {fieldErrors.password && <p className="mt-1.5 text-xs text-rose-600">{fieldErrors.password}</p>}
             </div>
 
-            <Button type="submit" fullWidth size="lg" loading={submitting}>
+            <Button type="submit" fullWidth size="lg" loading={submitting} disabled={googleLoading}>
               Create account
             </Button>
           </form>

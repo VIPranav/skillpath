@@ -1,4 +1,3 @@
-import React from 'react';
 import { sound } from './sound';
 
 const VARIANT_CLASSES = {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Edit3, Share2, Plus, X, Trophy, Star, Award, Camera, Save, ChevronRight, Target, Flame, Crown, Calendar } from 'lucide-react';
-import { Button, Card, Badge, AchievementBadge, Modal, ProgressBar, LoadingState, EmptyState, ErrorState, useToast, XPCounter, StreakFlame } from '../../design';
+import { Edit3, Share2, Plus, Trophy, Star, Award, Camera, Save, ChevronRight, Target, Crown } from 'lucide-react';
+import { Button, Card, Badge, AchievementBadge, LoadingState, EmptyState, useToast, XPCounter, StreakFlame } from '../../design';
 import { useAuth } from '../../auth';
 import { api } from '../../api';
 
@@ -81,7 +81,12 @@ export function ProfilePage() {
   const handleAddCert = async () => {
     if (!newCert.name.trim()) return;
     try {
-      const cert = await api.addCertification(newCert);
+      const cert = await api.addCertification({
+        name: newCert.name,
+        issuer: newCert.issuer,
+        issue_date: newCert.date || null,
+        certificate_url: newCert.url || null,
+      });
       setCertifications(prev => [...prev, cert]);
       setNewCert({ name: '', issuer: '', date: '', url: '' });
       setShowAddCert(false);
@@ -239,10 +244,16 @@ export function ProfilePage() {
               <Award className="h-5 w-5 text-emerald-600" />
               Certifications
             </h2>
-            <Button variant="outline" size="sm" onClick={() => setShowAddCert(!showAddCert)}>
-              <Plus className="w-4 h-4 mr-1" />
-              Add Cert
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/profile/certifications')}>
+                Certification page
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setShowAddCert(!showAddCert)}>
+                <Plus className="w-4 h-4 mr-1" />
+                Add Cert
+              </Button>
+            </div>
           </div>
 
           {showAddCert && (
@@ -291,11 +302,11 @@ export function ProfilePage() {
                       {cert.name}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {cert.issuer}{cert.date ? ` · ${cert.date}` : ''}
+                      {cert.issuer}{cert.issue_date ? ` · ${cert.issue_date}` : ''}
                     </p>
                   </div>
-                  {cert.url && (
-                    <a href={cert.url} target="_blank" rel="noopener noreferrer" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100">
+                  {cert.certificate_url && (
+                    <a href={cert.certificate_url} target="_blank" rel="noopener noreferrer" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100">
                       <ChevronRight className="h-5 w-5" />
                     </a>
                   )}

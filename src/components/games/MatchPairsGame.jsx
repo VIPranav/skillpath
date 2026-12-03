@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Link2, RotateCcw, X } from 'lucide-react';
 import { sound, usePrefersReducedMotion } from '../../design';

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bot, Search, Filter, Clock, Tag, FileText, Map, GraduationCap, Gamepad2, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Bot, Search, Clock, Tag, Map, GraduationCap, Gamepad2, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { Button, Card, Badge, LoadingState, EmptyState, ErrorState, useToast } from '../../design';
 import { api } from '../../api';
 

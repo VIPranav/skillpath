@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Check, X, Lightbulb } from 'lucide-react';
 import { sound, usePrefersReducedMotion } from '../../design';
 

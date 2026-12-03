@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Timer, Zap, Trophy, Target, Play, RotateCcw, Check, X, Flame, Star } from 'lucide-react';
 import { sound, usePrefersReducedMotion } from '../../design';
@@ -33,7 +33,7 @@ export function SpeedRoundGame({
   const timePercent = Math.max(0, (timeLeft / duration) * 100);
 
   const getTimerColor = () => {
-    if (timePercent > 50) return 'bg-brand-navy ;
+    if (timePercent > 50) return 'bg-brand-navy';
     if (timePercent > 25) return 'bg-brand-amber';
     return 'bg-brand-red';
   };

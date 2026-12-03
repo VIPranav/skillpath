@@ -2,13 +2,19 @@ from typing import Optional
 
 import jwt
 from fastapi import HTTPException, Request, status
-from fastapi.security import HTTPBearer
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
 
 from app.core.config import settings
 
-security = HTTPBearer(auto_error=False)
+JWKS_CLIENT = (
+    jwt.PyJWKClient(
+        f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/.well-known/jwks.json",
+        cache_keys=True,
+    )
+    if settings.SUPABASE_URL
+    else None
+)
 
 PUBLIC_PATHS = {
     "/health",
@@ -23,9 +29,41 @@ PUBLIC_PREFIXES = (
 )
 
 
+def decode_access_token(token: str) -> dict:
+    issuer = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None
+
+    if JWKS_CLIENT:
+        try:
+            signing_key = JWKS_CLIENT.get_signing_key_from_jwt(token)
+            return jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=[signing_key.algorithm_name],
+                audience="authenticated",
+                issuer=issuer,
+            )
+        except jwt.PyJWKClientError:
+            if not settings.SUPABASE_JWT_SECRET:
+                raise
+
+    if not settings.SUPABASE_JWT_SECRET:
+        raise jwt.InvalidTokenError("No JWT verification key is configured")
+
+    return jwt.decode(
+        token,
+        settings.SUPABASE_JWT_SECRET,
+        algorithms=["HS256"],
+        audience="authenticated",
+        issuer=issuer,
+    )
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
+
+        if request.method == "OPTIONS":
+            return await call_next(request)
 
         if path in PUBLIC_PATHS or any(path.startswith(p) for p in PUBLIC_PREFIXES):
             return await call_next(request)
@@ -50,13 +88,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             )
 
         try:
-            payload = jwt.decode(
-                token,
-                settings.SUPABASE_JWT_SECRET,
-                algorithms=["HS256"],
-                audience="authenticated",
-                issuer=f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None,
-            )
+            payload = decode_access_token(token)
             user_id = payload.get("sub")
             if not user_id:
                 raise jwt.InvalidTokenError("Token has no subject")

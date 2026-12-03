@@ -1,4 +1,3 @@
-import React from 'react';
 import { Inbox, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from './Button';
 

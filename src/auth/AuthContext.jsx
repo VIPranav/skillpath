@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase, hasSupabaseConfig } from './supabase';
 
 const AuthContext = createContext({
@@ -65,20 +65,21 @@ export function AuthProvider({ children }) {
       password,
       options: {
         data: { display_name: displayName },
+        emailRedirectTo: `${window.location.origin}/onboarding`,
       },
     });
     if (error) throw error;
     return data;
   }, []);
 
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (redirectPath = '/dashboard') => {
     if (!supabase) {
       throw new Error('Supabase is not configured. Please check your environment variables.');
     }
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/dashboard` },
+      options: { redirectTo: `${window.location.origin}${redirectPath}` },
     });
     if (error) throw error;
     return data;

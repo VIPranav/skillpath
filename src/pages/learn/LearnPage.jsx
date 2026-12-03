@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -8,10 +8,7 @@ import {
   Heart,
   Zap,
   Trophy,
-  Flame,
   ArrowLeft,
-  Loader2,
-  AlertCircle,
 } from 'lucide-react';
 import {
   Button,
@@ -25,7 +22,6 @@ import {
   HeartsBar,
   StreakFlame,
   LoadingState,
-  EmptyState,
   ErrorState,
   useToast,
   usePrefersReducedMotion,

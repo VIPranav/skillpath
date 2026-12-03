@@ -14,11 +14,14 @@ Return JSON array: [{{"question_text", "question_type": "multiple_choice|short_a
 LESSON_PROMPT = """Generate a lesson for skill "{skill_name}" at difficulty level {difficulty}.
 Return JSON: {{{{"title", "content": "markdown lesson text", "practice_items": ["exercise 1", "exercise 2"]}}}}"""
 
-ROADMAP_PROMPT = """Create a learning roadmap for someone who wants to become a "{goal_role}".
-Current skills: {current_skills}
-Skills gaps to address: {match_gaps}
-Return JSON array of steps: [{{"title", "description", "skill_name", "estimated_hours": number, "order_index": number}}]
-Order logically from foundational to advanced. Max 15 steps."""
+ROADMAP_PROMPT = """Create a personalized learning roadmap for a user targeting the role "{goal_role}" at "{goal_company}".
+Current skills and levels: {current_skills}
+Current certifications: {certifications}
+Target skills: {target_skills}
+Target certifications: {target_certifications}
+Priority gaps from the role and company match: {match_gaps}
+Return JSON array of steps. Each step must have: title, description, skill_name, estimated_hours (number), order_index (number), and tasks (array of 2-4 concise actionable checklist strings).
+Address the highest-priority skill and certification gaps first. Use company context where relevant, include practical portfolio or interview tasks, and do not assign tasks for skills or certifications the user already has. Order logically from foundational to advanced. Max 12 steps."""
 
 INTERVIEW_QUESTIONS_PROMPT = """Generate {count} interview questions for a "{role}" position.
 Mix of: behavioral (40%), technical (35%), situational (15%), cultural fit (10%).

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, Mail, Moon, Sun } from 'lucide-react';
 import { Button, useTheme, useToast } from '../../design';

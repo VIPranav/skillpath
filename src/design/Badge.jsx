@@ -1,5 +1,3 @@
-import React from 'react';
-
 const BADGE_VARIANTS = {
   green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
   blue: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',

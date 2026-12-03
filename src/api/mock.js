@@ -568,7 +568,15 @@ function computeLeague(xp) {
   return 'bronze';
 }
 
-function generateRoadmapForGoal(goalRole, goalCompany, skills) {
+function getTargetCertifications(goalRole) {
+  const roleLower = (goalRole || '').toLowerCase();
+  if (roleLower.includes('cloud') || roleLower.includes('devops')) return ['Certified Kubernetes Administrator (CKA)'];
+  if (roleLower.includes('data') || roleLower.includes('ml') || roleLower.includes('ai')) return ['Google Professional Data Engineer'];
+  if (roleLower.includes('front') || roleLower.includes('full')) return ['AWS Certified Developer - Associate'];
+  return ['AWS Certified Solutions Architect - Associate'];
+}
+
+function generateRoadmapForGoal(goalRole, goalCompany, skills, certifications = []) {
   const roleLower = (goalRole || 'Software Engineer').toLowerCase();
   const isData = roleLower.includes('data') || roleLower.includes('ml') || roleLower.includes('ai');
   const isFullstack = roleLower.includes('full') || roleLower.includes('front');
@@ -598,6 +606,24 @@ function generateRoadmapForGoal(goalRole, goalCompany, skills) {
       ];
 
   const skillMap = Object.fromEntries((skills || []).map((s) => [s.name.toLowerCase(), s.level]));
+  const ownedCertifications = (certifications || []).map((cert) => (cert.name || '').toLowerCase());
+  const missingCertifications = getTargetCertifications(goalRole).filter(
+    (cert) => !ownedCertifications.includes(cert.toLowerCase()),
+  );
+  if (missingCertifications.length) {
+    templates.push({
+      title: `Prepare for ${missingCertifications[0]}`,
+      skill_name: 'Certification',
+      unit: 'Credential preparation',
+      hours: 8,
+      xp: 100,
+      tasks: [
+        `Review the official ${missingCertifications[0]} exam objectives`,
+        `Complete a ${goalCompany || 'target-company'} focused practice project`,
+        'Take a timed practice exam and review missed topics',
+      ],
+    });
+  }
   let activeAssigned = false;
 
   return templates.map((tpl, idx) => {
@@ -619,6 +645,11 @@ function generateRoadmapForGoal(goalRole, goalCompany, skills) {
       status,
       xp: tpl.xp,
       unit: tpl.unit,
+      tasks: tpl.tasks || [
+        `Review core ${tpl.skill_name} concepts`,
+        `Build a practical ${tpl.skill_name} exercise${goalCompany ? ` relevant to ${goalCompany}` : ''}`,
+        `Record remaining ${tpl.skill_name} questions and revisit weak areas`,
+      ],
     };
   });
 }
@@ -960,11 +991,31 @@ export const mockApi = {
   async regenerateRoadmap() {
     await delay(420);
     const state = loadState();
+    const goalRole = state.profile.goal_role || 'Backend Engineer';
+    const goalCompany = state.profile.goal_company || '';
+    const match = await this.researchJob({ company: goalCompany || 'Any company', role: goalRole });
+    const targetCertifications = getTargetCertifications(goalRole);
+    const ownedCertifications = state.certifications.map((cert) => cert.name);
+    const certifiedCount = targetCertifications.filter((cert) => ownedCertifications.some((owned) => owned.toLowerCase() === cert.toLowerCase())).length;
+    const certificationReadiness = targetCertifications.length ? (certifiedCount / targetCertifications.length) * 100 : 100;
+    const targetSkills = [...(match.matched || []), ...(match.missing || [])].map((skill) => ({
+      name: skill.name,
+      required: skill.required || null,
+    }));
     state.roadmap = {
       ...state.roadmap,
       version: (state.roadmap.version || 1) + 1,
       regenerated_at: new Date().toISOString(),
-      steps: generateRoadmapForGoal(state.profile.goal_role, state.profile.goal_company, state.skills),
+      current_state: {
+        skills: state.skills.map(({ name, level }) => ({ name, level })),
+        certifications: ownedCertifications,
+      },
+      target_state: {
+        skills: targetSkills,
+        certifications: targetCertifications,
+      },
+      readiness_score: Math.round(match.percent * 0.9 + certificationReadiness * 0.1),
+      steps: generateRoadmapForGoal(goalRole, goalCompany, state.skills, state.certifications),
     };
     state.agentLogs.unshift({
       id: Date.now(),
@@ -976,6 +1027,16 @@ export const mockApi = {
     });
     saveState(state);
     return state.roadmap;
+  },
+
+  async updateRoadmapStepTasks(stepId, tasks) {
+    await delay(120);
+    const state = loadState();
+    const step = state.roadmap.steps.find((item) => String(item.id) === String(stepId));
+    if (!step) throw new Error('Roadmap step not found');
+    step.tasks = tasks;
+    saveState(state);
+    return { tasks: step.tasks };
   },
 
   async researchJob({ company, role }) {
@@ -1029,13 +1090,25 @@ export const mockApi = {
       }
     });
 
-    const percent = Math.round(totalScore / required.length);
+    const requiredCertifications = getTargetCertifications(role);
+    const ownedCertifications = state.certifications.map((certification) => certification.name.toLowerCase());
+    const matchedCertifications = requiredCertifications
+      .filter((certification) => ownedCertifications.includes(certification.toLowerCase()))
+      .map((name) => ({ name, skill: name, status: 'have', source: 'certification', importance: 'certification' }));
+    const missingCertifications = requiredCertifications
+      .filter((certification) => !ownedCertifications.includes(certification.toLowerCase()))
+      .map((name) => ({ name, skill: name, status: 'missing', importance: 'certification' }));
+    const skillPercent = totalScore / required.length;
+    const certificationPercent = requiredCertifications.length
+      ? (matchedCertifications.length / requiredCertifications.length) * 100
+      : 100;
+    const percent = Math.round(skillPercent * 0.9 + certificationPercent * 0.1);
     const result = {
       role,
       company,
       percent,
-      matched,
-      missing,
+      matched: [...matched, ...matchedCertifications],
+      missing: [...missing, ...missingCertifications],
       breakdown: [
         { category: 'Core Engineering', score: Math.min(95, percent + 10) },
         { category: 'Data & Persistence', score: Math.max(40, percent - 4) },

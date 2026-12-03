@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, X, MessageSquare, Sparkles, Lightbulb, BookOpen, Target, HelpCircle, ChevronDown, Bot, User } from 'lucide-react';
-import { Button, Card, Badge, Mascot, useToast, usePrefersReducedMotion } from '../../design';
+import { useState, useEffect, useRef } from 'react';
+import { Send, X, MessageSquare, Lightbulb, BookOpen, Target, HelpCircle, Bot, User } from 'lucide-react';
+import { Button, Card, Mascot, useToast, usePrefersReducedMotion } from '../../design';
 import { api } from '../../api';
 import { useMentor } from '../../layout';
 

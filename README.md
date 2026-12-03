@@ -2,7 +2,7 @@
 
 **Career development, made measurable.**
 
-SkillPath is a full-stack career guidance and learning platform for students, career switchers, and early-career engineers. Set a target role and company, measure your current skills, follow an adaptive roadmap, practice with short interactive lessons, compare yourself against real job requirements, and rehearse interviews with an AI mentor.
+SkillPath is a full-stack career guidance and learning platform for students, career switchers, and early-career engineers. Set a target role and company, measure your current skills, and follow an AI-personalized roadmap toward that goal. The app compares current and target skills and certifications, surfaces readiness and gaps, and turns gaps into learning milestones with checkable tasks. Lessons, job matching, mock interviews, an AI mentor, and gamified progress help users keep moving toward their next role.
 
 This repository contains the complete product:
 
@@ -46,7 +46,9 @@ This repository contains the complete product:
 - Weak skills emit events that create targeted notifications and study suggestions.
 
 ### AI-generated roadmaps
-- Turns a goal, current skills, and skill gaps into an ordered milestone plan.
+- Uses the target role and company, current skills and certifications, and job requirements to prioritize an ordered milestone plan.
+- Compares the user's current profile with target skills and certifications and reports a readiness score.
+- Includes actionable, checkable tasks within roadmap steps; task completion is saved.
 - Roadmaps are versioned; regenerating archives the previous active version.
 - Steps link into focused lessons and track completion.
 
@@ -107,6 +109,7 @@ This repository contains the complete product:
 | `/interview` | Mock interview flow |
 | `/agent-log` | Agent activity log |
 | `/profile` | Profile, skills, and certifications |
+| `/profile/certifications` | Curated certification catalog and credential management |
 | `/u/:slug` | Shareable profile page |
 
 ---
@@ -215,7 +218,7 @@ Module-specific notes live alongside the code:
 - A **Supabase** project ([sign up free](https://supabase.com/))
 - A **Gemini API key**, or a local **Ollama** installation
 
-### 1. Clone and install the frontend
+### Step 1: Clone the repository and install frontend dependencies
 
 ```bash
 git clone <repo-url>
@@ -223,7 +226,7 @@ cd skillpath
 npm install
 ```
 
-### 2. Set up the backend
+### Step 2: Create the Python environment and install backend dependencies
 
 ```bash
 python -m venv .venv
@@ -235,7 +238,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Configure the environment
+### Step 3: Configure environment variables
 
 Create a `.env` file in the project root:
 
@@ -243,7 +246,7 @@ Create a `.env` file in the project root:
 cp .env.example .env
 ```
 
-Fill in the values for your Supabase project and LLM provider. A minimal setup looks like this:
+Fill in the Supabase and LLM values in `.env`. The main local settings are:
 
 ```env
 # Frontend
@@ -275,54 +278,58 @@ DEBUG=false
 CORS_ORIGINS=["http://localhost:3000", "http://localhost:5173"]
 ```
 
-> **Security:** only variables prefixed with `VITE_` (or `USE_`) are exposed to the browser. Never put the Supabase service-role key or the Gemini API key in a `VITE_` variable.
+> **Security:** keep service-role, JWT, and LLM keys backend-only. Never put them in a `VITE_` variable or commit `.env`.
 
-### 4. Set up the database
+For `USE_MOCK=true`, API requests use local mock data, but Supabase Auth still needs a valid frontend URL and anon key. See [Environment Variables](#environment-variables) for the full variable reference.
 
-Open the **SQL Editor** in your Supabase project and run:
+### Step 4: Set up Supabase
 
-1. `supabase/schema.sql` — tables, enums, indexes, triggers, functions, and RLS policies.
-2. The seed files you need (see [Database Setup](#database-setup)).
+Open the **SQL Editor** in your Supabase project:
+
+1. For a new database, run `supabase/schema.sql` to create tables, policies, and triggers.
+2. For an existing database with the base schema, run `supabase/migrations/20261203_personalized_roadmap.sql` to add roadmap comparisons, readiness scores, and saved task checklists.
+3. Optionally apply the seed files you need (see [Database Setup](#database-setup)).
 
 Then enable the auth providers you want in **Authentication → Providers**:
 
 - **Email** — enabled by default.
 - **Google** — add your OAuth client ID and secret if you want one-click sign-in.
-- Add `http://localhost:5173/dashboard` as an allowed redirect URL.
+- Add `http://localhost:5173/dashboard` and `http://localhost:5173/onboarding` as allowed redirect URLs. OAuth signup and email confirmation return new users to onboarding.
 
 The `handle_new_user` trigger creates a matching row in `profiles` whenever a user signs up.
 
-### 5. Run the backend
+### Step 5: Start the backend
 
-From the repository root:
+In terminal 1, from the repository root, with the Python virtual environment activated:
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-- API: `http://localhost:8000`
 - Health check: `http://localhost:8000/health`
-- Interactive docs: `http://localhost:8000/docs`
+- API docs: `http://localhost:8000/docs`
 
-### 6. Run the frontend
+### Step 6: Start the frontend
+
+In terminal 2, from the repository root:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+### Step 7: Open the app and sign in
 
-### 7. Optional: run without the backend
+Open the Vite URL printed in terminal 2, usually `http://localhost:5173`. Create an account or sign in with an existing Supabase Auth user.
 
-The frontend includes a complete mock data layer:
+### Optional: use mock API data instead of starting the backend
+
+Set this in `.env`:
 
 ```env
 USE_MOCK=true
 ```
 
-With mock mode enabled, API calls are served by `src/api/mock.js` and state is persisted in `localStorage`. Supabase Auth is still used for sign-in — mock mode removes the FastAPI backend dependency, not the authentication dependency.
-
-Set `USE_MOCK=false` when you want to use the real API.
+The app serves API data from `src/api/mock.js` and persists mock state in `localStorage`. Supabase Auth is still required. Set `USE_MOCK=false` to use the FastAPI backend.
 
 ---
 
@@ -337,7 +344,7 @@ Set `USE_MOCK=false` when you want to use the real API.
 | `SUPABASE_URL` | Backend | Supabase project URL |
 | `SUPABASE_SERVICE_KEY` | Backend | Supabase service-role key (server-side only) |
 | `SUPABASE_ANON_KEY` | Backend | Supabase anonymous key for the anon client |
-| `SUPABASE_JWT_SECRET` | Backend | Supabase JWT secret used to verify access tokens (`HS256`) |
+| `SUPABASE_JWT_SECRET` | Backend | Legacy HS256 fallback; current asymmetric signing keys are verified through the project's JWKS endpoint |
 | `LLM_PROVIDER` | Backend | Primary LLM provider: `gemini` or `ollama` |
 | `LLM_MODEL` | Backend | Model name, e.g. `gemini-2.0-flash` |
 | `GEMINI_API_KEY` | Backend | Google Gemini API key |
