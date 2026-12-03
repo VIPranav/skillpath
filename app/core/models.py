@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime, date
 from enum import Enum
@@ -25,13 +25,14 @@ class ProfileResponse(ProfileBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GoalUpdate(BaseModel):
-    goal_role: str = Field(..., max_length=100)
+    goal_role: Optional[str] = Field(None, max_length=100)
     goal_company: Optional[str] = Field(None, max_length=100)
+    target_role: Optional[str] = Field(None, max_length=100)
+    company: Optional[str] = Field(None, max_length=100)
 
 
 class SkillCreate(BaseModel):
@@ -47,8 +48,7 @@ class SkillResponse(SkillCreate):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CertificationCreate(BaseModel):
@@ -66,8 +66,7 @@ class CertificationResponse(CertificationCreate):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AssessmentStart(BaseModel):
@@ -115,8 +114,7 @@ class RoadmapStepResponse(RoadmapStep):
     roadmap_id: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class JobResearchRequest(BaseModel):
@@ -125,10 +123,12 @@ class JobResearchRequest(BaseModel):
 
 
 class MatchResponse(BaseModel):
-    match_percentage: float
-    missing_skills: List[str]
-    strengths: List[str]
-    recommendations: List[str]
+    percent: float
+    matched: List[Dict[str, Any]]
+    missing: List[Dict[str, Any]]
+    breakdown: List[Dict[str, Any]]
+    sources: List[Dict[str, Any]] = []
+    degraded: bool = False
 
 
 class MentorChatRequest(BaseModel):
@@ -164,8 +164,7 @@ class NotificationResponse(BaseModel):
     action_url: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GamificationResponse(BaseModel):
@@ -197,8 +196,7 @@ class UsageResponse(BaseModel):
     cached: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class HealthResponse(BaseModel):
@@ -217,5 +215,4 @@ class PublicProfileResponse(BaseModel):
     badge_count: int = 0
     skill_count: int = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

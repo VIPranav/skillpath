@@ -22,11 +22,15 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="PathUp - Career/Learning Guidance Portal API",
+    description="SkillPath - Career/Learning Guidance Portal API",
     version="1.0.0"
 )
 
-origins = [o.strip() for o in settings.CORS_ORIGINS.split(",")]
+configured_origins = settings.CORS_ORIGINS
+if isinstance(configured_origins, str):
+    origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
+else:
+    origins = [origin.strip() for origin in configured_origins if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

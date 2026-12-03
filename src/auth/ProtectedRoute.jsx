@@ -9,7 +9,7 @@ export function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white dark:bg-surface-dark">
+      <div className="flex min-h-screen items-center justify-center bg-white dark:bg-zinc-950">
         <LoadingState message="Checking your PathUp session..." />
       </div>
     );

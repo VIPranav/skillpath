@@ -1,9 +1,11 @@
-from fastapi import Request, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from typing import Optional
+
+import jwt
+from fastapi import HTTPException, Request, status
+from fastapi.security import HTTPBearer
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from typing import Optional
-import jwt
+
 from app.core.config import settings
 
 security = HTTPBearer(auto_error=False)
@@ -16,6 +18,7 @@ PUBLIC_PATHS = {
 }
 
 PUBLIC_PREFIXES = (
+    "/api/public/",
     "/public/",
 )
 
@@ -23,34 +26,51 @@ PUBLIC_PREFIXES = (
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
-        
-        if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
+
+        if path in PUBLIC_PATHS or any(path.startswith(p) for p in PUBLIC_PREFIXES):
             return await call_next(request)
-        
+
         auth_header = request.headers.get("Authorization")
-        
+
         if not auth_header or not auth_header.startswith("Bearer "):
             request.state.user = None
-            if not any(path.startswith(p) for p in PUBLIC_PREFIXES) and path not in PUBLIC_PATHS:
-                return Response(status_code=401, content='{"detail":"Missing or invalid authorization header"}', media_type="application/json")
-            return await call_next(request)
-        
-        token = auth_header.split(" ")[1]
-        
+            return Response(
+                status_code=401,
+                content='{"detail":"Missing or invalid authorization header"}',
+                media_type="application/json",
+            )
+
+        token = auth_header.removeprefix("Bearer ").strip()
+
+        if not settings.SUPABASE_JWT_SECRET:
+            return Response(
+                status_code=503,
+                content='{"detail":"SUPABASE_JWT_SECRET is not configured"}',
+                media_type="application/json",
+            )
+
         try:
             payload = jwt.decode(
                 token,
-                options={"verify_signature": False}
+                settings.SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                audience="authenticated",
+                issuer=f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None,
             )
+            user_id = payload.get("sub")
+            if not user_id:
+                raise jwt.InvalidTokenError("Token has no subject")
+
             request.state.user = {
-                "id": payload.get("sub"),
+                "id": user_id,
                 "email": payload.get("email"),
                 "role": payload.get("role", "authenticated"),
             }
+            request.state.user_id = user_id
         except jwt.PyJWTError:
             request.state.user = None
             return Response(status_code=401, content='{"detail":"Invalid token"}', media_type="application/json")
-        
+
         return await call_next(request)
 
 
@@ -67,3 +87,8 @@ async def get_current_user(request: Request) -> dict:
 
 async def get_optional_user(request: Request) -> Optional[dict]:
     return getattr(request.state, "user", None)
+
+
+async def get_current_user_optional(request: Request) -> Optional[dict]:
+    """Backward-compatible alias for optional authentication."""
+    return await get_optional_user(request)

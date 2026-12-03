@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { usePrefersReducedMotion } from './tokens';
 
-export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' }) {
+export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg', showClose = true }) {
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -30,29 +30,31 @@ export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' })
             exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.15 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm"
           />
           <motion.div
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className={`relative z-10 w-full ${maxWidth} rounded-3xl border-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card p-6 shadow-2xl`}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 4 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+            className={`relative z-10 w-full ${maxWidth} rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900`}
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-5 flex items-center justify-between gap-3">
               {title && (
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                   {title}
                 </h2>
               )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close modal"
-                className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              {showClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close modal"
+                  className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
             {children}
           </motion.div>

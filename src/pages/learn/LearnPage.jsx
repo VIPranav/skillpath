@@ -219,7 +219,7 @@ export function LearnPage() {
       default:
         return (
           <div className="text-center py-8">
-            <p className="text-slate-500 dark:text-slate-400 font-bold">Unknown question type: {currentQuestion.type}</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Unknown question type: {currentQuestion.type}</p>
           </div>
         );
     }
@@ -253,20 +253,20 @@ export function LearnPage() {
         <Confetti active={true} />
 
         <motion.div
-          initial={{ scale: 0.5, opacity: 0 }}
+          initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
           className="space-y-4"
         >
-          <div className="inline-flex items-center justify-center h-24 w-24 rounded-full bg-gradient-to-br from-brand-navy to-teal-500 shadow-chunky-navy">
-            <Trophy className="h-12 w-12 text-white" />
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-zinc-900 shadow-sm">
+            <Trophy className="h-10 w-10 text-zinc-100" />
           </div>
 
-          <h1 className="text-3xl font-black text-slate-800 dark:text-slate-100">
-            Lesson Complete!
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Lesson complete!
           </h1>
 
-          <p className="text-lg font-bold text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {lesson?.title || 'Great work!'}
           </p>
         </motion.div>
@@ -277,25 +277,23 @@ export function LearnPage() {
           transition={{ delay: 0.2 }}
           className="space-y-4 w-full max-w-sm"
         >
-          <Card variant="elevated" className="text-center space-y-4 py-6">
+          <Card variant="elevated" className="space-y-4 py-6 text-center">
             <XPCounter value={completionData.xp_gained || 0} size="lg" />
 
-            <div className="flex justify-center gap-6 text-sm font-bold">
+            <div className="flex justify-center gap-6 text-sm">
               <div className="text-center">
-                <p className="text-2xl font-black text-brand-navy">{correctCount}/{totalQuestions}</p>
-                <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Correct</p>
+                <p className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">{correctCount}/{totalQuestions}</p>
+                <p className="mt-0.5 text-xs font-medium text-zinc-500">Correct</p>
               </div>
               <div className="text-center">
                 <StreakFlame streak={completionData.streak || 0} />
-                <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Streak</p>
+                <p className="mt-1 text-xs font-medium text-zinc-500">Streak</p>
               </div>
             </div>
 
             {completionData.new_badges && completionData.new_badges.length > 0 && (
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  New Badges Earned!
-                </p>
+              <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">New badges earned!</p>
                 <div className="flex justify-center gap-2 flex-wrap">
                   {completionData.new_badges.map((badge, idx) => (
                     <Badge key={idx} variant="gold">{badge}</Badge>
@@ -305,7 +303,9 @@ export function LearnPage() {
             )}
           </Card>
 
-          <Mascot mood="happy" message="Amazing work! You're making great progress!" />
+          <Card className="text-center space-y-4 py-6">
+            <Mascot message="Great job! You're making solid progress!" />
+          </Card>
 
           <Button fullWidth size="lg" onClick={() => navigate('/dashboard')}>
             Continue
@@ -317,28 +317,28 @@ export function LearnPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#faf9f7] dark:bg-zinc-950">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
         <div className="max-w-2xl mx-auto px-4 py-3 space-y-3">
           {/* Top row: Back, Skill, Hearts, XP */}
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigate(-1)}
-              className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+              className="flex items-center gap-1 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
               <ArrowLeft className="h-4 w-4" />
               Exit
             </button>
 
             <div className="flex items-center gap-2">
-              {lesson?.skill && <Badge variant="blue">{lesson.skill}</Badge>}
+              {lesson?.skill && <Badge variant="green">{lesson.skill}</Badge>}
             </div>
 
             <div className="flex items-center gap-3">
               <HeartsBar hearts={hearts} max={5} compact />
-              <Zap className="h-4 w-4 text-brand-amber-dark" />
-              <span className="text-sm font-extrabold text-brand-amber-dark">
+              <Zap className="h-4 w-4 text-amber-600" />
+              <span className="text-sm font-medium text-amber-600">
                 +{lesson?.xp_reward || 0}
               </span>
             </div>
@@ -350,7 +350,7 @@ export function LearnPage() {
             max={totalQuestions}
             showLabel
             label={`${currentIndex + 1} of ${totalQuestions}`}
-            color={phase === PHASES.feedback ? (feedback?.isCorrect ? 'green' : 'red') : 'blue'}
+            color={phase === PHASES.feedback ? (feedback?.isCorrect ? 'green' : 'red') : 'green'}
           />
         </div>
       </header>
@@ -369,7 +369,7 @@ export function LearnPage() {
               {/* Question Prompt */}
               {currentQuestion?.prompt && currentQuestion.type !== 'fill_blank' && (
                 <div className="mb-6 text-center">
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-snug">
+                  <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl leading-snug">
                     {currentQuestion.prompt}
                   </h2>
                 </div>
@@ -385,16 +385,16 @@ export function LearnPage() {
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`mt-4 rounded-2xl border-2 px-5 py-4 ${
+                  className={`mt-4 rounded-xl border px-5 py-4 ${
                     feedback.isCorrect
-                      ? 'border-brand-navy/40 bg-emerald-50 dark:bg-emerald-950/30'
-                      : 'border-brand-red/40 bg-rose-50 dark:bg-rose-950/30'
+                      ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
+                      : 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        feedback.isCorrect ? 'bg-brand-navy' : 'bg-brand-red'
+                        feedback.isCorrect ? 'bg-emerald-600' : 'bg-rose-600'
                       } text-white mt-0.5`}
                     >
                       {feedback.isCorrect ? (
@@ -405,7 +405,7 @@ export function LearnPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p
-                        className={`font-extrabold text-sm mb-1 ${
+                        className={`text-sm font-semibold mb-1 ${
                           feedback.isCorrect
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : 'text-rose-700 dark:text-rose-300'
@@ -413,7 +413,7 @@ export function LearnPage() {
                       >
                         {feedback.isCorrect ? 'Correct!' : 'Not quite right'}
                       </p>
-                      <p className="text-sm font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
                         {currentQuestion?.explanation || (feedback.isCorrect ? 'Great job!' : 'Keep practicing!')}
                       </p>
                     </div>
@@ -426,7 +426,7 @@ export function LearnPage() {
       </main>
 
       {/* Sticky Footer */}
-      <footer className="sticky bottom-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-700">
+      <footer className="sticky bottom-0 z-30 border-t border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <AnimatePresence mode="wait">
             {phase === PHASES.playing && (
@@ -480,7 +480,7 @@ export function LearnPage() {
           <div className="py-4">
             <Heart className="h-16 w-16 mx-auto text-brand-red opacity-50" />
           </div>
-          <p className="font-bold text-slate-600 dark:text-slate-300">
+          <p className="font-semibold text-zinc-600 dark:text-zinc-300">
             You've run out of hearts! Take a break and come back refreshed.
           </p>
           <div className="flex gap-3 pt-2">

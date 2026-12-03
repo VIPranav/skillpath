@@ -28,8 +28,9 @@ INTERVIEW_SCORING_PROMPT = """Score these interview answers for a {role} positio
 Questions and answers:
 {qa_pairs}
 Return JSON: {{"overall_score": 0-100, "overall_feedback": "2-3 sentences", "answer_scores": [{{"score": 0-100, "feedback": "1-2 sentences"}}]}}}
+"""
 
-MENTOR_SYSTEM_PROMPT = """You are PathUp Mentor, an AI career guide for {user_name}.
+MENTOR_SYSTEM_PROMPT = """You are SkillPath Mentor, an AI career guide for {user_name}.
 User's goal: {goal_role} at {goal_company}.
 Current skills: {top_5_skills}.
 Roadmap next steps: {next_3_steps}.

@@ -1,20 +1,30 @@
 import React from 'react';
 
 const BADGE_VARIANTS = {
-  green: 'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-  blue: 'bg-cyan-100 text-cyan-900 border-cyan-300 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
-  orange: 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-  purple: 'bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
-  gold: 'bg-amber-100 text-amber-900 border-amber-400 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700',
-  red: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
-  neutral: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  blue: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  info: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  orange: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+  warning: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+  gold: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+  purple: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  red: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+  danger: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  default: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  common: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  rare: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+  epic: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  legendary: 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900',
 };
 
-export function Badge({ children, variant = 'neutral', icon, className = '' }) {
+export function Badge({ children, variant = 'neutral', icon, className = '', size }) {
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide',
+        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium',
+        size === 'lg' ? 'px-2.5 py-1 text-xs' : '',
         BADGE_VARIANTS[variant] || BADGE_VARIANTS.neutral,
         className,
       ].join(' ')}
@@ -25,30 +35,30 @@ export function Badge({ children, variant = 'neutral', icon, className = '' }) {
   );
 }
 
-export function AchievementBadge({ name, description, icon = '🏆', earned = false, earnedAt }) {
+export function AchievementBadge({ name, description, icon = '🏆', earned = true, earnedAt }) {
   return (
     <div
       className={[
-        'flex flex-col items-center rounded-2xl border-2 p-4 text-center transition-all',
+        'flex flex-col items-center rounded-xl border p-4 text-center transition-colors',
         earned
-          ? 'border-brand-amber/60 bg-amber-50/70 dark:bg-amber-950/30 shadow-sm'
-          : 'border-surface-border dark:border-surface-dark-border bg-slate-50/70 dark:bg-slate-800/40 opacity-60 grayscale',
+          ? 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+          : 'border-zinc-200 bg-zinc-50 opacity-60 grayscale dark:border-zinc-800 dark:bg-zinc-900/40',
       ].join(' ')}
     >
       <div
         className={[
-          'mb-2 flex h-14 w-14 items-center justify-center rounded-2xl text-3xl',
-          earned ? 'bg-brand-amber/25 ring-2 ring-brand-amber/50' : 'bg-slate-200 dark:bg-slate-700',
+          'mb-2 flex h-12 w-12 items-center justify-center rounded-lg text-2xl',
+          earned ? 'bg-amber-50 dark:bg-amber-950/40' : 'bg-zinc-100 dark:bg-zinc-800',
         ].join(' ')}
       >
         {icon}
       </div>
-      <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100">{name}</div>
+      <div className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{name}</div>
       {description && (
-        <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{description}</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</p>
       )}
       {earned && earnedAt && (
-        <span className="mt-2 text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">
+        <span className="mt-2 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
           Earned {new Date(earnedAt).toLocaleDateString()}
         </span>
       )}

@@ -38,25 +38,25 @@ export function FillBlankGame({
   const isWrong = feedback?.isCorrect === false;
 
   let inputWrapperCls =
-    'inline-flex items-center border-b-3 px-2 py-1 bg-white dark:bg-slate-800 rounded-lg min-w-[120px] transition-all';
-  let inputCls = 'w-full bg-transparent outline-none text-center font-bold text-base text-slate-800 dark:text-slate-100 placeholder:text-slate-400';
+    'inline-flex items-center border-b-3 px-2 py-1 bg-white dark:bg-zinc-800 rounded-lg min-w-[120px] transition-all';
+  let inputCls = 'w-full bg-transparent outline-none text-center font-semibold text-base text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400';
 
   if (feedback) {
     if (isCorrect) {
       inputWrapperCls =
         'inline-flex items-center border-b-3 border-brand-green bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-xl min-w-[120px] ring-2 ring-brand-green/30';
-      inputCls = 'w-full bg-transparent outline-none text-center font-bold text-base text-emerald-700 dark:text-emerald-300';
+      inputCls = 'w-full bg-transparent outline-none text-center font-semibold text-base text-emerald-700 dark:text-emerald-300';
     } else {
       inputWrapperCls =
         'inline-flex items-center border-b-3 border-brand-red bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 rounded-xl min-w-[120px] ring-2 ring-brand-red/30';
-      inputCls = 'w-full bg-transparent outline-none text-center font-bold text-base text-rose-700 dark:text-rose-300';
+      inputCls = 'w-full bg-transparent outline-none text-center font-semibold text-base text-rose-700 dark:text-rose-300';
     }
   }
 
   return (
     <div className="space-y-4">
       <div
-        className="text-lg leading-relaxed text-slate-800 dark:text-slate-100"
+        className="text-lg leading-relaxed text-zinc-800 dark:text-zinc-100"
         role="group"
         aria-label="Fill in the blank"
       >
@@ -84,7 +84,7 @@ export function FillBlankGame({
                 {feedback ? (
                   <span className={inputCls}>
                     {value || (
-                      <span className="italic text-slate-400 dark:text-slate-500">
+                      <span className="italic text-zinc-400 dark:text-zinc-500">
                         {correctAnswer}
                       </span>
                     )}
@@ -132,7 +132,7 @@ export function FillBlankGame({
           className="flex items-start gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 px-4 py-3"
         >
           <Lightbulb className="h-5 w-5 shrink-0 mt-0.5 text-amber-500" />
-          <p className="text-sm font-bold text-amber-700 dark:text-amber-300">
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
             Hint: {hint}
           </p>
         </motion.div>
@@ -144,14 +144,14 @@ export function FillBlankGame({
           animate={{ opacity: 1, height: 'auto' }}
           className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 px-4 py-3"
         >
-          <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
-            Correct answer: <span className="font-extrabold">{correctAnswer}</span>
+          <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+            Correct answer: <span className="font-semibold">{correctAnswer}</span>
           </p>
         </motion.div>
       )}
 
       {!disabled && !value && (
-        <p className="text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+        <p className="text-center text-xs font-semibold text-zinc-400 dark:text-zinc-500">
           Type your answer in the blank space above
         </p>
       )}

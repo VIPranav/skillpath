@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle2,
   FileUp,
+  Rocket,
   Target,
   Upload,
   User,
@@ -16,7 +17,6 @@ import {
   Badge,
   Button,
   Card,
-  Mascot,
   ProgressBar,
   sound,
   usePrefersReducedMotion,
@@ -25,11 +25,11 @@ import {
 import { api } from '../../api';
 
 const STEPS = [
-  { id: 'welcome', label: 'Welcome', icon: '👋' },
-  { id: 'goal', label: 'Goal', icon: '🎯' },
-  { id: 'company', label: 'Company', icon: '🏢' },
-  { id: 'resume', label: 'Resume', icon: '📄' },
-  { id: 'summary', label: 'Ready!', icon: '🚀' },
+  { id: 'welcome', label: 'Welcome', icon: Rocket },
+  { id: 'goal', label: 'Goal', icon: Target },
+  { id: 'company', label: 'Company', icon: Building2 },
+  { id: 'resume', label: 'Resume', icon: FileUp },
+  { id: 'summary', label: 'Ready!', icon: CheckCircle2 },
 ];
 
 const SUGGESTED_COMPANIES = [
@@ -45,7 +45,7 @@ const SUGGESTED_COMPANIES = [
 
 const slideVariants = {
   enter: (direction) => ({
-    x: direction > 0 ? 300 : -300,
+    x: direction > 0 ? 40 : -40,
     opacity: 0,
   }),
   center: {
@@ -53,7 +53,7 @@ const slideVariants = {
     opacity: 1,
   },
   exit: (direction) => ({
-    x: direction > 0 ? -300 : 300,
+    x: direction > 0 ? -40 : 40,
     opacity: 0,
   }),
 };
@@ -66,12 +66,12 @@ function StepDots({ current, total, onSelect }) {
           key={i}
           onClick={() => onSelect && i < current && onSelect(i)}
           disabled={i >= current}
-          className={`h-3 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40 ${
+          className={`h-2 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/40 ${
             i === current
-              ? 'w-8 bg-brand-navy'
+              ? 'w-8 bg-zinc-900 dark:bg-zinc-100'
               : i < current
-              ? 'w-3 bg-brand-navy/60 cursor-pointer hover:bg-brand-navy/80'
-              : 'w-3 bg-slate-300 dark:bg-slate-600'
+              ? 'w-2 bg-zinc-300 hover:bg-zinc-400 dark:bg-zinc-600 dark:hover:bg-zinc-500'
+              : 'w-2 bg-zinc-200 dark:bg-zinc-800'
           }`}
           aria-label={`Step ${i + 1}: ${STEPS[i]?.label}`}
         />
@@ -84,37 +84,37 @@ function WelcomeStep({ onNext }) {
   const reducedMotion = usePrefersReducedMotion();
   return (
     <motion.div
-      initial={reducedMotion ? {} : { y: 20, opacity: 0 }}
+      initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="flex flex-col items-center text-center py-4"
     >
-      <Mascot mood="cheering" size="lg" className="mb-6" />
-      <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-        Let's Set Up Your Career Quest!
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-900 text-xl font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        P
+      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        Let's set up your career plan
       </h2>
-      <p className="mt-3 text-base font-semibold text-slate-500 dark:text-slate-400 max-w-sm">
+      <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-500 dark:text-zinc-400">
         We'll ask a few quick questions to personalize your learning path and help you reach your goals faster.
       </p>
-      <div className="mt-8 grid grid-cols-3 gap-3 w-full max-w-xs">
+      <div className="mt-8 grid w-full max-w-xs grid-cols-3 gap-3">
         {[
-          { emoji: '🎯', text: 'Set Your Goal' },
-          { emoji: '🗺️', text: 'Get a Roadmap' },
-          { emoji: '📈', text: 'Track Progress' },
+          { icon: Target, label: 'Set your goal' },
+          { icon: Building2, label: 'Target role' },
+          { icon: FileUp, label: 'Add resume' },
         ].map((item) => (
           <div
-            key={item.text}
-            className="flex flex-col items-center rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-slate-50 dark:bg-slate-800/50 p-3"
+            key={item.label}
+            className="flex flex-col items-center rounded-xl border border-zinc-200 bg-white p-3 text-center dark:border-zinc-800 dark:bg-zinc-900"
           >
-            <span className="text-2xl">{item.emoji}</span>
-            <span className="mt-1.5 text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
-              {item.text}
-            </span>
+            <item.icon className="h-5 w-5 text-zinc-600 dark:text-zinc-300" />
+            <span className="mt-2 text-[11px] font-medium leading-4 text-zinc-600 dark:text-zinc-300">{item.label}</span>
           </div>
         ))}
       </div>
       <Button size="lg" className="mt-8" onClick={() => { sound.click(); onNext(); }}>
-        Let's Go!
+        Get started
         <ArrowRight className="h-4 w-4" />
       </Button>
     </motion.div>
@@ -146,25 +146,21 @@ function GoalStep({ value, onChange, onNext, onBack }) {
 
   return (
     <motion.div
-      initial={reducedMotion ? {} : { y: 20, opacity: 0 }}
+      initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="py-2"
     >
-      <div className="mb-5 flex flex-col items-center text-center">
-        <Mascot mood="thinking" size="sm" />
-        <h2 className="mt-3 font-display text-xl font-bold text-slate-900 dark:text-white">
-          What's Your Dream Role?
-        </h2>
-        <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-          Pick a career path or type your own goal.
-        </p>
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-900 text-base font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          P
+        </div>
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">What's your dream role?</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pick a career path or type your own goal.</p>
       </div>
 
       <div className="mb-4">
-        <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-          Search or type your goal
-        </label>
+        <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Search or type your goal</label>
         <input
           type="text"
           value={value || search}
@@ -174,31 +170,31 @@ function GoalStep({ value, onChange, onNext, onBack }) {
             searchCareers(val);
           }}
           placeholder="e.g., Senior Frontend Engineer"
-          className="w-full rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-slate-50 dark:bg-slate-800/70 py-3 px-4 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-teal focus:outline-none focus:ring-4 focus:ring-brand-teal/30"
+          className="field"
         />
       </div>
 
       {loading && (
-        <p className="py-4 text-center text-sm font-semibold text-slate-400">Searching...</p>
+        <p className="py-4 text-center text-sm text-zinc-400">Searching...</p>
       )}
 
       {!loading && careers.length > 0 && (
-        <div className="max-h-48 space-y-2 overflow-y-auto mb-4">
+        <div className="mb-4 max-h-72 space-y-2 overflow-y-auto">
           {careers.slice(0, 6).map((career) => (
             <button
               key={career.id}
               type="button"
               onClick={() => { sound.click(); onChange(career.title); setCareers([]); setSearch(''); }}
-              className="flex w-full items-center gap-3 rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card p-3 text-left hover:border-brand-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-navy/30 transition-colors"
+              className="flex w-full items-center gap-3 rounded-lg border border-zinc-200 bg-white p-3 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30"
             >
-              <span className="text-xl">{career.emoji || '💼'}</span>
+              <span className="text-lg">{career.emoji || '💼'}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{career.title}</p>
-                <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{career.title}</p>
+                <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                   {career.description}
                 </p>
               </div>
-              <Badge variant={career.difficulty === 'Beginner' ? 'green' : career.difficulty === 'Advanced' ? 'purple' : 'orange'}>
+              <Badge variant={career.difficulty === 'Beginner' ? 'green' : career.difficulty === 'Advanced' ? 'neutral' : 'orange'}>
                 {career.difficulty || 'Intermediate'}
               </Badge>
             </button>
@@ -206,7 +202,7 @@ function GoalStep({ value, onChange, onNext, onBack }) {
         </div>
       )}
 
-      <div className="flex justify-between mt-6">
+      <div className="mt-6 flex items-center justify-between">
         <Button variant="ghost" onClick={() => { sound.click(); onBack(); }}>
           <ArrowLeft className="h-4 w-4" />
           Back
@@ -230,39 +226,36 @@ function CompanyStep({ value, onChange, onNext, onBack }) {
 
   return (
     <motion.div
-      initial={reducedMotion ? {} : { y: 20, opacity: 0 }}
+      initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="py-2"
     >
-      <div className="mb-5 flex flex-col items-center text-center">
-        <Mascot mood="happy" size="sm" />
-        <h2 className="mt-3 font-display text-xl font-bold text-slate-900 dark:text-white">
-          Dream Company? (Optional)
-        </h2>
-        <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-          We'll tailor your path to match their expectations.
-        </p>
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-900 text-base font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          P
+        </div>
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Dream company? (Optional)</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">We'll tailor your path to match their expectations.</p>
       </div>
 
       <div className="mb-4">
-        <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-          Target company
-        </label>
+        <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Target company</label>
         <div className="relative">
-          <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
             placeholder="e.g., Google, Startup, Any"
-            className="w-full rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-slate-50 dark:bg-slate-800/70 py-3 pl-10 pr-10 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-teal focus:outline-none focus:ring-4 focus:ring-brand-teal/30"
+            className="field pl-9"
           />
           {value && (
             <button
               type="button"
               onClick={() => onChange('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
+              aria-label="Clear company"
             >
               <X className="h-4 w-4" />
             </button>
@@ -270,17 +263,17 @@ function CompanyStep({ value, onChange, onNext, onBack }) {
         </div>
       </div>
 
-      <p className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">Popular choices:</p>
-      <div className="flex flex-wrap gap-2 mb-6">
+      <p className="mb-3 text-xs font-medium text-zinc-500">Popular choices:</p>
+      <div className="mb-6 flex flex-wrap gap-2">
         {suggestions.map((company) => (
           <button
             key={company}
             type="button"
             onClick={() => { sound.click(); onChange(company); }}
-            className={`rounded-full border-2 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-colors ${
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
               value === company
-                ? 'border-brand-teal bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
-                : 'border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card text-slate-600 dark:text-slate-300 hover:border-brand-teal/50'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
             }`}
           >
             {company}
@@ -288,7 +281,7 @@ function CompanyStep({ value, onChange, onNext, onBack }) {
         ))}
       </div>
 
-      <div className="flex justify-between">
+      <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={() => { sound.click(); onBack(); }}>
           <ArrowLeft className="h-4 w-4" />
           Back
@@ -333,59 +326,59 @@ function ResumeStep({ file, onFileChange, onNext, onBack }) {
 
   return (
     <motion.div
-      initial={reducedMotion ? {} : { y: 20, opacity: 0 }}
+      initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="py-2"
     >
-      <div className="mb-5 flex flex-col items-center text-center">
-        <Mascot mood="excited" size="sm" />
-        <h2 className="mt-3 font-display text-xl font-bold text-slate-900 dark:text-white">
-          Upload Your Resume? (Optional)
-        </h2>
-        <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-900 text-base font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          P
+        </div>
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Upload your resume? (Optional)</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
           We'll analyze it to find skill gaps and suggest improvements.
         </p>
       </div>
 
       <label
         className={[
-          'flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed p-8 transition-colors',
+          'flex cursor-pointer flex-col items-center rounded-xl border border-dashed p-8 text-center transition-colors',
           file
-            ? 'border-brand-navy bg-slate-100/50 dark:bg-slate-800/20'
-            : 'border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-800/30 hover:border-brand-teal hover:bg-sky-50/50 dark:hover:bg-sky-950/20',
+            ? 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-700 dark:bg-emerald-950/20'
+            : 'border-zinc-300 bg-zinc-50 hover:border-emerald-400 hover:bg-emerald-50/40 dark:border-zinc-700 dark:bg-zinc-900/60 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/20',
         ].join(' ')}
       >
         {file ? (
           <>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-950/50">
-              <CheckCircle2 className="h-7 w-7 text-brand-navy" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/60">
+              <CheckCircle2 className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
             </div>
-            <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">{file.name}</p>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">{file.name}</p>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
               {(file.size / 1024).toFixed(0)} KB
             </p>
             <button
               type="button"
               onClick={(e) => { e.preventDefault(); handleRemove(); }}
-              className="mt-3 text-xs font-extrabold text-brand-red hover:underline"
+              className="mt-3 text-xs font-medium text-rose-600 hover:underline dark:text-rose-400"
             >
               Remove file
             </button>
           </>
         ) : (
           <>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200 dark:bg-slate-700">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
               {uploading ? (
-                <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
               ) : (
-                <Upload className="h-7 w-7 text-slate-500" />
+                <Upload className="h-6 w-6 text-zinc-500" />
               )}
             </div>
-            <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+            <p className="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-200">
               {uploading ? 'Uploading...' : 'Click to upload or drag & drop'}
             </p>
-            <p className="text-xs font-semibold text-slate-400">PDF, DOCX up to 10MB</p>
+            <p className="mt-0.5 text-xs text-zinc-400">PDF, DOCX up to 10MB</p>
           </>
         )}
         <input
@@ -397,7 +390,7 @@ function ResumeStep({ file, onFileChange, onNext, onBack }) {
         />
       </label>
 
-      <div className="flex justify-between mt-6">
+      <div className="mt-6 flex items-center justify-between">
         <Button variant="ghost" onClick={() => { sound.click(); onBack(); }}>
           <ArrowLeft className="h-4 w-4" />
           Back
@@ -429,56 +422,48 @@ function SummaryStep({ goal, company, hasResume, onStart, onBack }) {
 
   return (
     <motion.div
-      initial={reducedMotion ? {} : { scale: 0.95, opacity: 0 }}
+      initial={reducedMotion ? {} : { scale: 0.98, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="py-2"
     >
       <div className="mb-6 flex flex-col items-center text-center">
-        <Mascot mood="proud" size="md" />
-        <h2 className="mt-3 font-display text-2xl font-bold text-slate-900 dark:text-white">
-          You're All Set!
-        </h2>
-        <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-          Here's your career quest summary:
-        </p>
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 text-base font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          P
+        </div>
+        <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">You're all set!</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Here's your career plan summary:</p>
       </div>
 
       <Card variant="tinted" className="mb-6">
-        <dl className="space-y-4">
+        <dl className="space-y-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-navy-light/15">
-              <Target className="h-4.5 w-4.5 text-brand-navy-light" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
+              <Target className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
             </div>
             <div>
-              <dt className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Goal Role
-              </dt>
-              <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{goal}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Goal role</dt>
+              <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">{goal}</dd>
             </div>
           </div>
           {company && (
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-teal/15">
-                <Building2 className="h-4.5 w-4.5 text-brand-teal" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                <Building2 className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
               </div>
               <div>
-                <dt className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Target Company
-                </dt>
-                <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{company}</dd>
+                <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Target company</dt>
+                <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">{company}</dd>
               </div>
             </div>
           )}
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-amber/15">
-              <FileUp className="h-4.5 w-4.5 text-brand-amber" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
+              <FileUp className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
             </div>
             <div>
-              <dt className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Resume
-              </dt>
-              <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+              <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Resume</dt>
+              <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {hasResume ? 'Uploaded!' : 'Not uploaded (you can add this later)'}
               </dd>
             </div>
@@ -486,14 +471,13 @@ function SummaryStep({ goal, company, hasResume, onStart, onBack }) {
         </dl>
       </Card>
 
-      <div className="flex justify-between">
+      <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={() => { sound.click(); onBack(); }} disabled={starting}>
           <ArrowLeft className="h-4 w-4" />
           Back
         </Button>
-        <Button variant="accent" size="lg" loading={starting} onClick={handleStart}>
-          <User className="h-4 w-4" />
-          Start Assessment
+        <Button variant="primary" size="lg" loading={starting} onClick={handleStart}>
+          Start assessment
         </Button>
       </div>
     </motion.div>
@@ -527,15 +511,15 @@ export function OnboardingPage() {
   };
 
   const handleStartAssessment = () => {
-    toast.xp('Career quest started! Good luck!');
+    toast.xp('Career assessment started! Good luck!');
     navigate('/learn', { replace: true });
   };
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
 
   return (
-    <div className="min-h-screen bg-surface-muted dark:bg-surface-dark px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-lg">
+    <div className="min-h-screen bg-[#faf9f7] px-4 py-6 dark:bg-zinc-950 sm:px-6">
+      <div className="mx-auto max-w-xl">
         <header className="mb-6">
           <ProgressBar value={progress} className="mb-4" />
           <StepDots current={currentStep} total={STEPS.length} onSelect={goToStep} />
@@ -550,7 +534,7 @@ export function OnboardingPage() {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={reducedMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeInOut' }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeInOut' }}
             >
               {currentStep === 0 && <WelcomeStep onNext={goNext} />}
               {currentStep === 1 && (
@@ -590,7 +574,7 @@ export function OnboardingPage() {
           </AnimatePresence>
         </Card>
 
-        <p className="mt-4 text-center text-xs font-semibold text-slate-400 dark:text-slate-500">
+        <p className="mt-4 text-center text-xs font-medium text-zinc-400">
           Step {currentStep + 1} of {STEPS.length}
         </p>
       </div>

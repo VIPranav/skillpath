@@ -10,7 +10,7 @@ from app.core.auth import get_current_user
 from app.core.models import AssessmentStart, AnswerSubmit, GameResult
 from app.assessment.engine import assessment_engine
 from app.gamification.router import add_xp, check_and_award_badges
-from agents.event_bus import event_bus
+from app.agents.event_bus import event_bus
 
 logger = logging.getLogger(__name__)
 

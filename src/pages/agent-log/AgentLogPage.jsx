@@ -4,11 +4,11 @@ import { Button, Card, Badge, LoadingState, EmptyState, ErrorState, useToast } f
 import { api } from '../../api';
 
 const AGENT_CONFIGS = {
-  all: { label: 'All Agents', icon: Bot, color: 'text-gray-600 dark:text-gray-400' },
-  job_researcher: { label: 'Job Researcher', icon: Search, color: 'text-blue-500' },
-  roadmap_planner: { label: 'Roadmap Planner', icon: Map, color: 'text-green-500' },
-  assessment_coach: { label: 'Assessment Coach', icon: GraduationCap, color: 'text-purple-500' },
-  gamification: { label: 'Gamification', icon: Gamepad2, color: 'text-orange-500' }
+  all: { label: 'All agents', icon: Bot, color: 'text-zinc-500 dark:text-zinc-400' },
+  job_researcher: { label: 'Job Researcher', icon: Search, color: 'text-zinc-600 dark:text-zinc-300' },
+  roadmap_planner: { label: 'Roadmap Planner', icon: Map, color: 'text-emerald-600' },
+  assessment_coach: { label: 'Assessment Coach', icon: GraduationCap, color: 'text-zinc-600 dark:text-zinc-300' },
+  gamification: { label: 'Gamification', icon: Gamepad2, color: 'text-amber-600' }
 };
 
 function formatRelativeTime(dateString) {
@@ -30,10 +30,10 @@ function formatRelativeTime(dateString) {
 function MetadataBadges({ metadata }) {
   if (!metadata || Object.keys(metadata).length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 mt-2">
+    <div className="mt-2 flex flex-wrap gap-1.5">
       {Object.entries(metadata).map(([key, value]) => (
-        <span key={key} className="inline-flex items-center gap-1 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded-full">
-          <Tag className="w-3 h-3" />
+        <span key={key} className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+          <Tag className="h-3 w-3" />
           <span className="font-medium">{key}:</span>
           <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
         </span>
@@ -74,15 +74,15 @@ export function AgentLogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 p-4 md:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+    <div className="min-h-screen bg-[#faf9f7] px-4 py-6 dark:bg-zinc-950 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-3">
-              <Bot className="w-8 h-8 text-indigo-500" />
-              Agent Activity Log
+            <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+              <Bot className="h-7 w-7 text-zinc-800 dark:text-zinc-100" />
+              Agent activity log
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               See what your AI agents have been working on
             </p>
           </div>
@@ -100,7 +100,7 @@ export function AgentLogPage() {
                 onClick={() => setActiveFilter(key)}
                 className="flex items-center gap-2"
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : config.color}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : config.color}`} />
                 {config.label}
               </Button>
             );
@@ -114,7 +114,7 @@ export function AgentLogPage() {
           <>
             {logs.length > 0 ? (
               <div className="relative">
-                <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-200 dark:bg-gray-700" />
+                <div className="absolute left-5 top-0 bottom-0 w-px bg-zinc-200 dark:bg-zinc-800" />
                 <div className="space-y-4">
                   {logs.map((log) => {
                     const agentConfig = AGENT_CONFIGS[log.agent] || AGENT_CONFIGS.all;
@@ -123,28 +123,28 @@ export function AgentLogPage() {
 
                     return (
                       <div key={log.id} className="relative flex items-start gap-4">
-                        <div className={`relative z-10 w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-center flex-shrink-0`}>
-                          <AgentIcon className={`w-5 h-5 ${agentConfig.color}`} />
+                        <div className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 shadow-sm flex-shrink-0`}>
+                          <AgentIcon className={`h-5 w-5 ${agentConfig.color}`} />
                         </div>
 
-                        <Card className={`flex-1 p-4 transition-all ${isExpanded ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : ''}`}>
+                        <Card className={`flex-1 p-4 transition-all ${isExpanded ? 'border-zinc-300 shadow-sm dark:border-zinc-700' : ''}`}>
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap mb-1">
-                                <Badge variant="default" size="sm">
+                            <div className="min-w-0 flex-1">
+                              <div className="mb-1 flex items-center gap-2 flex-wrap">
+                                <Badge variant="neutral" size="sm">
                                   {agentConfig.label}
                                 </Badge>
-                                <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
-                                  <Clock className="w-3 h-3" />
+                                <span className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                  <Clock className="h-3 w-3" />
                                   {formatRelativeTime(log.timestamp || log.created_at)}
                                 </span>
                               </div>
-                              <h3 className="font-semibold text-gray-900 dark:text-white">
-                                {log.action || log.type || 'Agent Action'}
+                              <h3 className="font-medium text-zinc-900 dark:text-zinc-100">
+                                {log.action || log.type || 'Agent action'}
                               </h3>
-                              
+
                               {log.reasoning && (
-                                <p className={`text-sm text-gray-600 dark:text-gray-400 mt-1 ${!isExpanded ? 'line-clamp-2' : ''}`}>
+                                <p className={`mt-1 text-sm text-zinc-600 dark:text-zinc-400 ${!isExpanded ? 'line-clamp-2' : ''}`}>
                                   {log.reasoning}
                                 </p>
                               )}
@@ -154,35 +154,35 @@ export function AgentLogPage() {
                               {(log.details || log.result || log.input) && (
                                 <button
                                   onClick={() => toggleExpand(log.id)}
-                                  className="flex items-center gap-1 text-sm text-indigo-500 hover:text-indigo-600 mt-2"
+                                  className="mt-2 flex items-center gap-1 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                                 >
-                                  {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                                   {isExpanded ? 'Show less' : 'Show details'}
                                 </button>
                               )}
 
                               {isExpanded && (
-                                <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2">
+                                <div className="mt-3 space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
                                   {log.input && (
-                                    <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3">
-                                      <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Input</p>
-                                      <pre className="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-all">
+                                    <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Input</p>
+                                      <pre className="whitespace-pre-wrap break-all text-xs text-zinc-700 dark:text-zinc-300">
                                         {typeof log.input === 'string' ? log.input : JSON.stringify(log.input, null, 2)}
                                       </pre>
                                     </div>
                                   )}
                                   {log.result && (
-                                    <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-3">
-                                      <p className="text-xs font-semibold text-green-600 uppercase mb-1">Result</p>
-                                      <pre className="text-xs text-green-800 dark:text-green-300 whitespace-pre-wrap break-all">
+                                    <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/30">
+                                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Result</p>
+                                      <pre className="whitespace-pre-wrap break-all text-xs text-emerald-900 dark:text-emerald-100">
                                         {typeof log.result === 'string' ? log.result : JSON.stringify(log.result, null, 2)}
                                       </pre>
                                     </div>
                                   )}
                                   {log.details && (
-                                    <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3">
-                                      <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Details</p>
-                                      <pre className="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-all">
+                                    <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Details</p>
+                                      <pre className="whitespace-pre-wrap break-all text-xs text-zinc-700 dark:text-zinc-300">
                                         {typeof log.details === 'string' ? log.details : JSON.stringify(log.details, null, 2)}
                                       </pre>
                                     </div>
@@ -193,8 +193,8 @@ export function AgentLogPage() {
 
                             {log.external_link && (
                               <a href={log.external_link} target="_blank" rel="noopener noreferrer"
-                                className="flex-shrink-0 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                                <ExternalLink className="w-4 h-4 text-gray-400" />
+                                className="flex-shrink-0 rounded-xl p-2 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                                <ExternalLink className="h-4 w-4 text-zinc-400" />
                               </a>
                             )}
                           </div>

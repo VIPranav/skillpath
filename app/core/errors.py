@@ -89,6 +89,13 @@ async def general_validation_handler(request: Request, exc: RequestValidationErr
     )
 
 
+async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "error_type": "internal_server_error"},
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(NotFoundError, not_found_handler)
     app.add_exception_handler(UnauthorizedError, unauthorized_handler)
@@ -97,3 +104,4 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, general_validation_handler)
+    app.add_exception_handler(Exception, general_exception_handler)

@@ -195,7 +195,7 @@ class MatchEngine:
             if skill_lower in user_skill_map:
                 skill = user_skill_map[skill_lower]
                 level = skill.get("level", 0)
-                if skill.get("source") == "assessed":
+                if skill.get("source") in {"assessed", "assessment"}:
                     levels.append(level)
 
         if not levels:

@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react';
-import {
-  Badge,
-  Button,
-  Card,
-  Mascot,
-  sound,
-  useTheme,
-  useToast,
-} from '../../design';
+import { Button, useTheme, useToast } from '../../design';
 import { useAuth } from '../../auth';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,19 +42,14 @@ export function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!validate()) {
-      sound.error();
-      return;
-    }
+    if (!validate()) return;
 
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      sound.success();
-      toast.success('Welcome back! Ready to keep your streak alive?');
+      toast.success('Welcome back.');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      sound.error();
       setFormError(err?.message || 'Unable to log in. Please check your credentials.');
     } finally {
       setSubmitting(false);
@@ -75,48 +62,47 @@ export function LoginPage() {
     try {
       await loginWithGoogle();
     } catch (err) {
-      sound.error();
       setFormError(err?.message || 'Could not start Google sign-in.');
       setGoogleLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-surface-muted dark:bg-surface-dark px-4 py-6 sm:px-6 flex flex-col">
-      <header className="mx-auto flex w-full max-w-md items-center justify-between">
+    <div className="flex min-h-screen flex-col bg-[#faf9f7] px-4 dark:bg-zinc-950">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between py-5">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-extrabold text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40"
+          className="inline-flex items-center gap-2 text-sm text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Home
+          Back to home
         </Link>
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card text-slate-700 dark:text-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         >
-          {isDark ? <Sun className="h-5 w-5 text-brand-amber" /> : <Moon className="h-5 w-5" />}
+          {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
       </header>
 
-      <main className="mx-auto my-auto w-full max-w-md py-6">
-        <div className="mb-5 flex flex-col items-center text-center">
-          <Mascot mood={formError ? 'sad' : 'happy'} size="md" />
-          <h1 className="mt-3 font-display text-3xl font-bold text-slate-900 dark:text-white">
-            Welcome back!
-          </h1>
-          <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-            Log in to continue your PathUp career quest.
+      <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center pb-16">
+        <div className="mb-8">
+          <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+            P
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Sign in to PathUp</h1>
+          <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+            Continue building your career plan.
           </p>
         </div>
 
-        <Card variant="elevated" padding="lg">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-soft dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
           {formError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-2xl border-2 border-rose-300 bg-rose-50 px-3.5 py-3 text-sm font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+              className="mb-4 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
@@ -127,15 +113,15 @@ export function LoginPage() {
             type="button"
             disabled={googleLoading}
             onClick={handleGoogleLogin}
-            className="mb-5 flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-brand-teal/30 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            className="flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             {googleLoading ? (
-              <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
             ) : (
-              <svg className="h-5 w-5" viewBox="0 0 24 24">
+              <svg className="h-4 w-4" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
@@ -154,27 +140,22 @@ export function LoginPage() {
                 />
               </svg>
             )}
-            Sign in with Google
+            Continue with Google
           </button>
 
-          <div className="relative mb-5 flex items-center justify-center">
-            <div className="h-0.5 w-full bg-surface-border dark:bg-surface-dark-border" />
-            <span className="bg-white dark:bg-surface-dark-card px-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              Or with email
-            </span>
-            <div className="h-0.5 w-full bg-surface-border dark:bg-surface-dark-border" />
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+            <span className="text-xs text-zinc-400">or</span>
+            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300"
-              >
-                Email Address
+              <label htmlFor="login-email" className="label">
+                Email
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   id="login-email"
                   type="email"
@@ -187,35 +168,25 @@ export function LoginPage() {
                   placeholder="you@example.com"
                   aria-invalid={Boolean(fieldErrors.email)}
                   className={[
-                    'w-full rounded-2xl border-2 bg-slate-50 dark:bg-slate-800/70 py-3 pl-10 pr-4 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-brand-teal/30',
-                    fieldErrors.email
-                      ? 'border-brand-red'
-                      : 'border-surface-border dark:border-surface-dark-border focus:border-brand-teal',
+                    'field pl-9',
+                    fieldErrors.email ? '!border-rose-400 focus:!border-rose-500' : '',
                   ].join(' ')}
                 />
               </div>
-              {fieldErrors.email && (
-                <p className="mt-1.5 text-xs font-bold text-brand-red">{fieldErrors.email}</p>
-              )}
+              {fieldErrors.email && <p className="mt-1.5 text-xs text-rose-600">{fieldErrors.email}</p>}
             </div>
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="login-password" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                   Password
                 </label>
-                <Link
-                  to="/reset-password"
-                  className="text-xs font-extrabold text-brand-teal hover:underline"
-                >
+                <Link to="/reset-password" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
@@ -225,41 +196,37 @@ export function LoginPage() {
                     setPassword(e.target.value);
                     if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
                   }}
-                  placeholder="At least 4 characters"
+                  placeholder="Your password"
                   aria-invalid={Boolean(fieldErrors.password)}
                   className={[
-                    'w-full rounded-2xl border-2 bg-slate-50 dark:bg-slate-800/70 py-3 pl-10 pr-11 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-brand-teal/30',
-                    fieldErrors.password
-                      ? 'border-brand-red'
-                      : 'border-surface-border dark:border-surface-dark-border focus:border-brand-teal',
+                    'field pl-9 pr-10',
+                    fieldErrors.password ? '!border-rose-400 focus:!border-rose-500' : '',
                   ].join(' ')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {fieldErrors.password && (
-                <p className="mt-1.5 text-xs font-bold text-brand-red">{fieldErrors.password}</p>
-              )}
+              {fieldErrors.password && <p className="mt-1.5 text-xs text-rose-600">{fieldErrors.password}</p>}
             </div>
 
             <Button type="submit" fullWidth size="lg" loading={submitting}>
-              Log In
+              Sign in
             </Button>
           </form>
+        </div>
 
-          <p className="mt-5 text-center text-sm font-bold text-slate-500 dark:text-slate-400">
-            New to PathUp?{' '}
-            <Link to="/signup" className="text-brand-navy hover:underline">
-              Create an account
-            </Link>
-          </p>
-        </Card>
+        <p className="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          New to PathUp?{' '}
+          <Link to="/signup" className="font-medium text-zinc-900 hover:underline dark:text-zinc-100">
+            Create an account
+          </Link>
+        </p>
       </main>
     </div>
   );

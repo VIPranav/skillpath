@@ -10,8 +10,8 @@ CREATE TYPE assessment_status AS ENUM ('in_progress', 'completed', 'abandoned');
 CREATE TYPE roadmap_status AS ENUM ('draft', 'active', 'completed', 'archived');
 CREATE TYPE step_status AS ENUM ('not_started', 'in_progress', 'completed', 'skipped');
 CREATE TYPE verification_status AS ENUM ('pending', 'verified', 'rejected', 'expired');
-CREATE TYPE notification_type AS ENUM ('achievement', 'streak_warning', 'heart_regen', 'badge_earned', 'goal_update', 'system', 'reminder');
-CREATE TYPE interview_status AS ENUM ('preparing', 'in_progress', 'completed', 'cancelled');
+CREATE TYPE notification_type AS ENUM ('achievement', 'streak_warning', 'heart_regen', 'badge_earned', 'goal_update', 'system', 'reminder', 'roadmap_updated', 'suggestion');
+CREATE TYPE interview_status AS ENUM ('preparing', 'in_progress', 'scoring', 'completed', 'cancelled');
 CREATE TYPE badge_category AS ENUM ('streak', 'xp', 'assessment', 'learning', 'social', 'special');
 CREATE TYPE condition_type AS ENUM ('xp_threshold', 'streak_days', 'assessments_completed', 'lessons_completed', 'skills_mastered', 'custom');
 
@@ -86,6 +86,7 @@ CREATE TABLE assessments (
     completed_at TIMESTAMPTZ,
     score INTEGER,
     total_questions INTEGER DEFAULT 10,
+    current_difficulty DECIMAL(4,2) DEFAULT 3,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -121,7 +122,7 @@ CREATE TABLE roadmap_steps (
     title VARCHAR(200) NOT NULL,
     description TEXT,
     skill_name VARCHAR(100),
-    lesson_id INTEGER REFERENCES lessons(id) ON DELETE SET NULL,
+    lesson_id INTEGER,
     status step_status DEFAULT 'not_started',
     estimated_hours DECIMAL(4,1),
     created_at TIMESTAMPTZ DEFAULT NOW()
@@ -191,8 +192,14 @@ CREATE TABLE interview_sessions (
     status interview_status DEFAULT 'preparing',
     questions JSONB DEFAULT '[]',
     answers JSONB DEFAULT '[]',
+    difficulty INTEGER,
+    current_question INTEGER DEFAULT 0,
     overall_score DECIMAL(5,2),
     overall_feedback TEXT,
+    score DECIMAL(5,2),
+    feedback TEXT,
+    answer_scores JSONB DEFAULT '[]',
+    xp_gained INTEGER DEFAULT 0,
     started_at TIMESTAMPTZ DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW()
@@ -201,7 +208,8 @@ CREATE TABLE interview_sessions (
 -- Chat Messages table (for mentor/interview chat)
 CREATE TABLE chat_messages (
     id SERIAL PRIMARY KEY,
-    session_id UUID NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    session_id VARCHAR(100) NOT NULL DEFAULT 'default',
     role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
     content TEXT NOT NULL,
     token_count INTEGER,
@@ -241,6 +249,29 @@ CREATE TABLE llm_usage (
     success BOOLEAN DEFAULT TRUE,
     error_message TEXT,
     cached BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Latest persisted match scores used by mentor context
+CREATE TABLE match_scores (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    match_percentage DECIMAL(5,2),
+    missing_skills JSONB DEFAULT '[]',
+    matched_skills JSONB DEFAULT '[]',
+    role VARCHAR(200),
+    company VARCHAR(200),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- XP ledger for reconciliation
+CREATE TABLE xp_transactions (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL,
+    source VARCHAR(50) NOT NULL,
+    source_id VARCHAR(100),
+    description TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

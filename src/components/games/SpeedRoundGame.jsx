@@ -163,7 +163,7 @@ export function SpeedRoundGame({
           animate={{ scale: 1, opacity: 1 }}
           className="relative"
         >
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-brand-amber to-red-500 shadow-chunky-amber">
+          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-brand-amber to-red-500 shadow-sm">
             <Flame className="h-12 w-12 text-white" />
           </div>
           <motion.div
@@ -176,13 +176,13 @@ export function SpeedRoundGame({
         </motion.div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-black text-slate-800 dark:text-slate-100">Speed Round!</h2>
-          <p className="text-slate-500 dark:text-slate-400 font-bold">
+          <h2 className="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">Speed Round!</h2>
+          <p className="text-zinc-500 dark:text-zinc-400 font-semibold">
             Answer {totalQuestions} questions as fast as you can!
           </p>
         </div>
 
-        <div className="flex items-center gap-6 text-sm font-bold text-slate-600 dark:text-slate-400">
+        <div className="flex items-center gap-6 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
           <div className="flex items-center gap-2">
             <Timer className="h-5 w-5 text-brand-teal" />
             <span>{duration}s</span>
@@ -215,31 +215,31 @@ export function SpeedRoundGame({
           animate={{ scale: 1, opacity: 1 }}
           className="text-center space-y-4"
         >
-          <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-gradient-to-br from-brand-amber to-orange-400 shadow-chunky-amber">
+          <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-gradient-to-br from-brand-amber to-amber-400 shadow-sm">
             <Trophy className="h-10 w-10 text-white" />
           </div>
 
-          <h2 className="text-2xl font-black text-slate-800 dark:text-slate-100">
+          <h2 className="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">
             Round Complete!
           </h2>
 
           <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border-2 border-slate-200 dark:border-slate-700 p-4">
-              <p className="text-3xl font-black text-brand-teal">{totalScore}</p>
-              <p className="text-xs font-extrabold uppercase text-slate-500 dark:text-slate-400">Correct</p>
+            <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border-2 border-zinc-200 dark:border-zinc-700 p-4">
+              <p className="text-3xl font-semibold text-brand-teal">{totalScore}</p>
+              <p className="text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400">Correct</p>
             </div>
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border-2 border-slate-200 dark:border-slate-700 p-4">
-              <p className="text-3xl font-black text-brand-navy-light">{accuracy}%</p>
-              <p className="text-xs font-extrabold uppercase text-slate-500 dark:text-slate-400">Accuracy</p>
+            <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border-2 border-zinc-200 dark:border-zinc-700 p-4">
+              <p className="text-3xl font-semibold text-brand-navy-light">{accuracy}%</p>
+              <p className="text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400">Accuracy</p>
             </div>
             <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800 p-4">
-              <p className="text-3xl font-black text-brand-amber-dark">+{timeBonus.toFixed(1)}</p>
-              <p className="text-xs font-extrabold uppercase text-amber-600 dark:text-amber-400">Time Bonus</p>
+              <p className="text-3xl font-semibold text-brand-amber-dark">+{timeBonus.toFixed(1)}</p>
+              <p className="text-xs font-semibold uppercase text-amber-600 dark:text-amber-400">Time Bonus</p>
             </div>
           </div>
 
           <div className="space-y-2 max-w-md mx-auto">
-            <p className="text-sm font-bold text-slate-500 dark:text-slate-400">Review:</p>
+            <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">Review:</p>
             {results.map((r, idx) => (
               <div
                 key={idx}
@@ -254,11 +254,11 @@ export function SpeedRoundGame({
                 ) : (
                   <X className="h-5 w-5 shrink-0 text-brand-red" />
                 )}
-                <span className="flex-1 text-sm font-bold text-slate-700 dark:text-slate-300 truncate">
+                <span className="flex-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 truncate">
                   Q{idx + 1}
                 </span>
                 {!r.skipped && (
-                  <span className="text-xs font-extrabold text-slate-400">
+                  <span className="text-xs font-semibold text-zinc-400">
                     {r.time_spent.toFixed(1)}s
                     {r.is_correct && (
                       <span className="ml-1 text-brand-amber-dark">{getTimeBonusLabel(r.time_spent)}</span>
@@ -266,7 +266,7 @@ export function SpeedRoundGame({
                   </span>
                 )}
                 {r.skipped && (
-                  <span className="text-xs font-extrabold text-brand-red">Timed out</span>
+                  <span className="text-xs font-semibold text-brand-red">Timed out</span>
                 )}
               </div>
             ))}
@@ -287,20 +287,20 @@ export function SpeedRoundGame({
     <div className="space-y-5">
       {/* Timer Bar */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm font-extrabold">
-          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
             <Timer className={`h-5 w-5 ${timePercent <= 20 ? 'text-brand-red animate-pulse' : ''}`} />
             <span className={timePercent <= 20 ? 'text-brand-red' : ''}>
               {Math.ceil(timeLeft)}s
             </span>
           </div>
-          <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
             <span>{currentIndex + 1} / {totalQuestions}</span>
             <Zap className="h-4 w-4 text-brand-amber-dark" />
-            <span className="text-brand-amber-dark font-black">{totalScore}</span>
+            <span className="text-brand-amber-dark font-semibold">{totalScore}</span>
           </div>
         </div>
-        <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className="h-4 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
           <motion.div
             className={`h-full rounded-full ${getTimerColor()} ${
               getTimerPulse() ? 'animate-pulse' : ''
@@ -322,7 +322,7 @@ export function SpeedRoundGame({
             transition={{ duration: 0.2 }}
           >
             <div className="text-center mb-4">
-              <p className="text-xl font-black text-slate-800 dark:text-slate-100">
+              <p className="text-xl font-semibold text-zinc-800 dark:text-zinc-100">
                 {currentQuestion.prompt}
               </p>
             </div>
@@ -369,10 +369,10 @@ export function SpeedRoundGame({
 function Button({ children, onClick, variant = 'primary', size = 'md', fullWidth, disabled, className = '' }) {
   const reducedMotion = usePrefersReducedMotion();
   const variants = {
-    primary: 'bg-brand-navy hover:bg-brand-navy-light text-white border-brand-navy-dark shadow-chunky-navy',
-    secondary: 'bg-brand-teal hover:bg-cyan-400 text-white border-brand-teal-dark shadow-chunky-teal',
-    accent: 'bg-brand-amber hover:bg-amber-400 text-slate-900 border-brand-amber-dark shadow-chunky-amber',
-    danger: 'bg-brand-red hover:bg-red-400 text-white border-brand-red-dark shadow-chunky-red',
+    primary: 'bg-brand-navy hover:bg-brand-navy-light text-white border-brand-navy-dark shadow-sm',
+    secondary: 'bg-brand-teal hover:bg-zinc-400 text-white border-brand-teal-dark shadow-sm',
+    accent: 'bg-brand-amber hover:bg-amber-400 text-zinc-900 border-brand-amber-dark shadow-sm',
+    danger: 'bg-brand-red hover:bg-red-400 text-white border-brand-red-dark shadow-sm',
   };
   const sizes = {
     sm: 'px-3.5 py-2 text-sm rounded-xl',
@@ -390,7 +390,7 @@ function Button({ children, onClick, variant = 'primary', size = 'md', fullWidth
       }}
       whileTap={!disabled && !reducedMotion ? { y: 3 } : undefined}
       className={[
-        'inline-flex items-center justify-center gap-2 font-extrabold tracking-wide uppercase select-none',
+        'inline-flex items-center justify-center gap-2 font-semibold tracking-wide uppercase select-none',
         'transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40',
         'disabled:opacity-50 disabled:cursor-not-allowed border-b-4',
         variants[variant] || variants.primary,

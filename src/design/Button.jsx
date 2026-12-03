@@ -1,31 +1,29 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { sound } from './sound';
-import { usePrefersReducedMotion } from './tokens';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-brand-navy hover:bg-brand-navy-light text-white border-brand-navy-dark shadow-chunky-navy',
+    'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white border border-transparent',
   secondary:
-    'bg-brand-teal hover:bg-cyan-400 text-white border-cyan-600 shadow-chunky-teal',
+    'bg-emerald-700 text-white hover:bg-emerald-800 border border-transparent',
   accent:
-    'bg-brand-amber hover:bg-amber-400 text-slate-900 border-brand-amber-dark shadow-chunky-amber',
+    'bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900',
   purple:
-    'bg-brand-navy-light hover:bg-[#3d5a7f] text-white border-brand-navy-dark shadow-chunky-navy',
+    'bg-emerald-700 text-white hover:bg-emerald-800 border border-transparent',
   danger:
-    'bg-brand-red hover:bg-[#FF5E5E] text-white border-brand-red-dark shadow-chunky-red',
+    'bg-red-600 text-white hover:bg-red-700 border border-transparent',
   gold:
-    'bg-brand-amber hover:bg-amber-400 text-slate-900 border-brand-amber-dark shadow-chunky-amber',
+    'bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900',
   outline:
-    'bg-white dark:bg-surface-dark-card hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-100 border-2 border-surface-border dark:border-surface-dark-border shadow-chunky-gray dark:shadow-chunky-dark',
+    'bg-white text-zinc-700 hover:bg-zinc-50 border border-zinc-300 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-700 dark:hover:bg-zinc-800',
   ghost:
-    'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-transparent shadow-none',
+    'bg-transparent text-zinc-600 hover:bg-zinc-100 border border-transparent dark:text-zinc-300 dark:hover:bg-zinc-800',
 };
 
 const SIZE_CLASSES = {
-  sm: 'px-3.5 py-2 text-sm rounded-xl',
-  md: 'px-5 py-3 text-base rounded-2xl',
-  lg: 'px-7 py-4 text-lg rounded-2xl',
+  sm: 'h-8 px-3 text-xs rounded-lg gap-1.5',
+  md: 'h-10 px-4 text-sm rounded-lg gap-2',
+  lg: 'h-11 px-5 text-sm rounded-lg gap-2',
 };
 
 export function Button({
@@ -41,8 +39,6 @@ export function Button({
   type = 'button',
   ...props
 }) {
-  const reducedMotion = usePrefersReducedMotion();
-  const isGhost = variant === 'ghost';
   const isDisabled = disabled || loading;
 
   const handleClick = (e) => {
@@ -52,18 +48,14 @@ export function Button({
   };
 
   return (
-    <motion.button
+    <button
       type={type}
       disabled={isDisabled}
       onClick={handleClick}
-      whileTap={!isDisabled && !reducedMotion && !isGhost ? { y: 3, boxShadow: '0 1px 0 0 rgba(0,0,0,0.2)' } : undefined}
-      whileHover={!isDisabled && !reducedMotion ? { scale: 1.01 } : undefined}
-      transition={{ duration: 0.08 }}
       className={[
-        'inline-flex items-center justify-center gap-2 font-extrabold tracking-wide uppercase select-none',
-        'transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40',
-        'disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none',
-        !isGhost && variant !== 'outline' ? 'border-b-4' : '',
+        'inline-flex select-none items-center justify-center font-medium transition-colors',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
         SIZE_CLASSES[size] || SIZE_CLASSES.md,
         fullWidth ? 'w-full' : '',
@@ -76,10 +68,10 @@ export function Button({
       {loading && (
         <span
           aria-hidden="true"
-          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
         />
       )}
       {children}
-    </motion.button>
+    </button>
   );
 }

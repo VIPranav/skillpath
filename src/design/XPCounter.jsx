@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Zap } from 'lucide-react';
 import { usePrefersReducedMotion } from './tokens';
 
-export function XPCounter({ value = 0, label = 'XP', size = 'md', className = '' }) {
+export function XPCounter({ value, xp, label = 'XP', size = 'md', showLabel = true, className = '' }) {
   const reducedMotion = usePrefersReducedMotion();
-  const [display, setDisplay] = useState(value);
+  const target = Number(value ?? xp ?? 0);
+  const [display, setDisplay] = useState(target);
 
   useEffect(() => {
-    if (reducedMotion || display === value) {
-      setDisplay(value);
+    if (reducedMotion || display === target) {
+      setDisplay(target);
       return;
     }
     const start = display;
-    const diff = value - start;
-    const duration = 500;
+    const diff = target - start;
+    const duration = 400;
     const startTime = performance.now();
     let raf;
 
@@ -26,20 +26,18 @@ export function XPCounter({ value = 0, label = 'XP', size = 'md', className = ''
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [value, reducedMotion]);
+  }, [target, reducedMotion]);
 
-  const sizeCls = size === 'sm' ? 'px-2.5 py-1 text-xs' : size === 'lg' ? 'px-4 py-2 text-base' : 'px-3 py-1.5 text-sm';
+  const sizeCls =
+    size === 'sm' ? 'h-7 px-2 text-[11px]' : size === 'lg' ? 'h-9 px-3 text-sm' : 'h-8 px-2.5 text-xs';
 
   return (
-    <motion.div
-      key={value}
-      animate={reducedMotion ? undefined : { scale: [1, 1.08, 1] }}
-      transition={{ duration: 0.25 }}
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/50 font-extrabold text-amber-700 dark:text-amber-300 ${sizeCls} ${className}`}
+    <div
+      className={`inline-flex items-center gap-1.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 ${sizeCls} ${className}`}
     >
-      <Zap className="h-4 w-4 fill-brand-amber text-brand-amber-dark" />
-      <span>{display.toLocaleString()}</span>
-      {label && <span className="text-[11px] uppercase opacity-80">{label}</span>}
-    </motion.div>
+      <Zap className="h-3.5 w-3.5 fill-current" />
+      <span className="font-semibold tabular-nums">{display.toLocaleString()}</span>
+      {label && showLabel && <span className="text-[10px] font-medium opacity-70">{label}</span>}
+    </div>
   );
 }

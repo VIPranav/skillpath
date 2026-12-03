@@ -14,22 +14,10 @@ const ToastContext = createContext({
 let idCounter = 1;
 
 const STYLES = {
-  success: {
-    wrap: 'bg-emerald-500 text-white border-emerald-700',
-    Icon: CheckCircle2,
-  },
-  error: {
-    wrap: 'bg-brand-red text-white border-brand-red-dark',
-    Icon: AlertCircle,
-  },
-  xp: {
-    wrap: 'bg-brand-amber text-slate-900 border-brand-amber-dark',
-    Icon: Sparkles,
-  },
-  info: {
-    wrap: 'bg-brand-teal text-white border-cyan-700',
-    Icon: Info,
-  },
+  success: { icon: 'text-emerald-600', Icon: CheckCircle2 },
+  error: { icon: 'text-rose-600', Icon: AlertCircle },
+  xp: { icon: 'text-amber-600', Icon: Sparkles },
+  info: { icon: 'text-zinc-500', Icon: Info },
 };
 
 export function ToastProvider({ children }) {
@@ -74,20 +62,20 @@ export function ToastProvider({ children }) {
             return (
               <motion.div
                 key={t.id}
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
-                className={`pointer-events-auto flex items-center gap-3 rounded-2xl border-b-4 px-4 py-3 font-bold shadow-lg ${cfg.wrap}`}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                className="pointer-events-auto flex items-start gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
               >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className="text-sm">{t.message}</span>
+                <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.icon}`} />
+                <span className="text-sm text-zinc-700 dark:text-zinc-200">{t.message}</span>
                 <button
                   type="button"
                   onClick={() => dismiss(t.id)}
                   aria-label="Dismiss notification"
-                  className="ml-2 rounded-lg p-0.5 opacity-80 hover:opacity-100"
+                  className="ml-1 rounded p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </motion.div>
             );

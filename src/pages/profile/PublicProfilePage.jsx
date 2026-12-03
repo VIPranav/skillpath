@@ -37,35 +37,35 @@ export function PublicProfilePage() {
   if (!profile) return <EmptyState message="This profile doesn't exist or is private." icon={User} />;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50 to-white dark:from-gray-900 dark:to-gray-950 p-4 md:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-          <ArrowLeft className="w-4 h-4" />
+    <div className="min-h-screen bg-[#faf9f7] px-4 py-6 dark:bg-zinc-950 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <Link to="/" className="inline-flex items-center gap-2 text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50">
+          <ArrowLeft className="h-4 w-4" />
           Back
         </Link>
 
         <Card className="p-6 md:p-8">
-          <div className="flex flex-col md:flex-row items-start gap-6">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-3xl bg-gradient-to-br from-indigo-400 to-purple-400 flex items-center justify-center text-white text-4xl md:text-5xl font-display font-bold flex-shrink-0">
+          <div className="flex flex-col gap-6 md:flex-row md:items-start">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-3xl font-semibold text-zinc-100 md:h-32 md:w-32 md:text-4xl">
               {profile.name?.charAt(0)?.toUpperCase() || '?'}
             </div>
 
             <div className="flex-1">
-              <h1 className="text-2xl md:text-3xl font-display font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 md:text-3xl">
                 {profile.name}
               </h1>
               {profile.slug && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                   @{profile.slug}
                 </p>
               )}
               {profile.bio && (
-                <p className="text-gray-600 dark:text-gray-400 mt-3 max-w-xl">
+                <p className="mt-3 max-w-xl text-zinc-600 dark:text-zinc-400">
                   {profile.bio}
                 </p>
               )}
-              
-              <div className="flex flex-wrap gap-4 mt-4 text-sm text-gray-500 dark:text-gray-400">
+
+              <div className="mt-4 flex flex-wrap gap-4 text-sm text-zinc-500 dark:text-zinc-400">
                 {profile.location && (
                   <span className="flex items-center gap-1">
                     <MapPin className="w-4 h-4" />
@@ -91,32 +91,32 @@ export function PublicProfilePage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="p-4 text-center">
             <XPCounter xp={profile.xp || 0} size="md" />
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Total XP</p>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Total XP</p>
           </Card>
           <Card className="p-4 text-center">
             <StreakFlame streak={profile.streak || 0} size="md" />
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Day Streak</p>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Day streak</p>
           </Card>
           <Card className="p-4 text-center">
-            <Crown className="w-8 h-8 text-yellow-500 mx-auto" />
-            <p className="text-lg font-display font-bold text-gray-900 dark:text-white mt-1">
+            <Crown className="mx-auto mt-1 h-8 w-8 text-amber-500" />
+            <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
               {profile.league || 'Bronze'}
             </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">League</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">League</p>
           </Card>
           <Card className="p-4 text-center">
-            <Target className="w-8 h-8 text-green-500 mx-auto" />
-            <p className="text-lg font-display font-bold text-gray-900 dark:text-white mt-1">
+            <Target className="mx-auto mt-1 h-8 w-8 text-emerald-600" />
+            <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
               {profile.skills_count || (profile.skills?.length) || 0}
             </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Skills</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Skills</p>
           </Card>
         </div>
 
         {profile.skills?.length > 0 && (
           <Card className="p-6">
-            <h2 className="text-xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
-              <Star className="w-5 h-5 text-blue-500" />
+            <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              <Star className="h-5 w-5 text-emerald-600" />
               Skills
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -131,17 +131,17 @@ export function PublicProfilePage() {
 
         {profile.certifications?.length > 0 && (
           <Card className="p-6">
-            <h2 className="text-xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
-              <Award className="w-5 h-5 text-green-500" />
+            <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              <Award className="h-5 w-5 text-emerald-600" />
               Certifications
             </h2>
             <div className="space-y-3">
               {profile.certifications.map((cert, i) => (
-                <div key={i} className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-                  <Award className="w-8 h-8 text-green-500 flex-shrink-0" />
+                <div key={i} className="flex items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                  <Award className="h-8 w-8 flex-shrink-0 text-emerald-600" />
                   <div>
-                    <p className="font-semibold text-gray-900 dark:text-white text-sm">{cert.name}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">{cert.name}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
                       {cert.issuer}{cert.date ? ` · ${cert.date}` : ''}
                     </p>
                   </div>
@@ -153,8 +153,8 @@ export function PublicProfilePage() {
 
         {profile.badges?.length > 0 && (
           <Card className="p-6">
-            <h2 className="text-xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
-              <Trophy className="w-5 h-5 text-yellow-500" />
+            <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              <Trophy className="h-5 w-5 text-amber-600" />
               Achievements
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -173,11 +173,11 @@ export function PublicProfilePage() {
         )}
 
         <Card className="p-8 text-center">
-          <Sparkles className="w-12 h-12 text-purple-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-display font-bold text-gray-900 dark:text-white mb-2">
+          <Sparkles className="mx-auto mb-4 h-12 w-12 text-zinc-500" />
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 mb-2">
             Start Your Own Journey
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
+          <p className="mb-6 max-w-md mx-auto text-zinc-600 dark:text-zinc-400">
             Join PathUp to build your own career roadmap, earn XP, and unlock your potential.
           </p>
           <Button size="lg" onClick={() => window.location.href = '/'}>

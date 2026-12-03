@@ -1,365 +1,611 @@
-<<<<<<< HEAD
-# 🚀 PathUp
+# SkillPath
 
-**Gamified Career Guidance & Learning Platform**
+**Career development, made measurable.**
 
-PathUp is an interactive, Duolingo-inspired career development platform that helps students and graduates discover their path, learn in-demand skills, and land their dream job through AI-powered guidance and gamified learning experiences.
+SkillPath is a full-stack career guidance and learning platform for students, career switchers, and early-career engineers. Set a target role and company, measure your current skills, follow an adaptive roadmap, practice with short interactive lessons, compare yourself against real job requirements, and rehearse interviews with an AI mentor.
 
----
+This repository contains the complete product:
 
-## ✨ Features
-
-### 🎮 Gamified Learning Experience
-- **XP & Leveling System** – Earn experience points and level up as you learn
-- **Daily Streaks** – Maintain consistency with streak tracking
-- **Hearts System** – Lives-based challenge mechanics
-- **Leagues & Leaderboards** – Compete with peers weekly
-
-### 🗺️ Adaptive Career Roadmaps
-- AI-generated visual skill paths based on your goals
-- Personalized learning milestones
-- Progress tracking with completion percentages
-
-### 📊 Job Match Analysis
-- Real-time percentage match against company requirements
-- Skill gap analysis with actionable recommendations
-- Company-specific insights
-
-### 🎯 Interactive Challenges
-Four engaging game types to reinforce learning:
-- **Multiple Choice** – Select correct answers under time pressure
-- **Fill-in-the-Blank** – Complete code snippets and concepts
-- **Pair Matching** – Connect related terms and definitions
-- **Step Ordering** – Arrange sequences correctly
-
-### 🎤 Mock Interview Practice
-- AI-powered interview simulations
-- Automatic scoring and feedback
-- Industry-specific question banks
-
-### 🤖 AI Mentor Chat (SSE Streaming)
-- Real-time streaming responses from your AI mentor
-- Context-aware career advice
-- Available 24/7 for guidance
-
-### 🔐 Authentication
-- Email/Password registration and login
-- **Google Sign-In** – One-click OAuth authentication
-- Secure session management via Supabase Auth
-
-### 🎨 UI/UX Features
-- **Dark/Light Mode** – Toggle between themes
-- **Responsive Mobile-First Design** – Works on all devices
-- **Pixel Art Mascot** – Claude-style companion character
-- **Smooth Animations** – Powered by Framer Motion
+- **Frontend** — React single-page app in `src/`
+- **Backend** — FastAPI service in `app/`
+- **Database** — Supabase/Postgres schema, RLS policies, and seed data in `supabase/`
 
 ---
 
-## 📸 Screenshots
+## Contents
 
-<!-- Add screenshots here -->
-| Dashboard | Learning | Roadmap |
-|-----------|----------|---------|
-| *[Placeholder]* | *[Placeholder]* | *[Placeholder]* |
-
-| Job Match | Interview | Mentor Chat |
-|-----------|-----------|-------------|
-| *[Placeholder]* | *[Placeholder]* | *[Placeholder]* |
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Database Setup](#database-setup)
+- [API Overview](#api-overview)
+- [AI Layer](#ai-layer)
+- [Design System](#design-system)
+- [Scripts](#scripts)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgments](#acknowledgments)
 
 ---
 
-## 🛠️ Tech Stack
+## Features
 
-| Category | Technology |
-|----------|------------|
-| **Framework** | React 19 + Vite |
-| **Language** | JavaScript (JSX) |
-| **Styling** | Tailwind CSS 3.4 |
-| **Animations** | Framer Motion |
-| **Routing** | React Router DOM v7 |
-| **Authentication** | Supabase Auth (Email + Google OAuth) |
-| **Backend** | Python FastAPI (separate repository) |
+### Goal-first onboarding
+- Pick a target role and an optional target company.
+- Upload a resume (`.pdf`, `.docx`, `.txt`) and let the backend extract skills, suggest a role, and summarize experience.
+- New accounts are routed through a guided onboarding flow before reaching the dashboard.
+
+### Adaptive assessment engine
+- Placement quizzes with multiple-choice, true/false, fill-in-the-blank, pair-matching, and step-ordering questions.
+- Difficulty adjusts after every answer, and skill levels update with an exponential moving average.
+- Weak skills emit events that create targeted notifications and study suggestions.
+
+### AI-generated roadmaps
+- Turns a goal, current skills, and skill gaps into an ordered milestone plan.
+- Roadmaps are versioned; regenerating archives the previous active version.
+- Steps link into focused lessons and track completion.
+
+### Interactive learning
+- Lesson player with four practice game types: multiple choice, fill-in-the-blank, pair matching, and step ordering.
+- XP for correct answers, streak bonuses, hearts on mistakes, and a completion summary.
+- Lesson content and questions are cached so repeat visits stay fast.
+
+### Job research and skill matching
+- Scrapes public career pages and job boards (robots.txt aware, rate limited).
+- Extracts required skills, preferred skills, certifications, and experience level with the LLM.
+- Results are cached for seven days.
+- A pure-Python match engine scores required skills (60%), preferred skills (20%), certifications (10%), and assessed skill level (10%), then links missing skills to lessons.
+
+### Mock interviews
+- Role-specific question sets generated by the LLM, with a deterministic fallback bank.
+- Per-answer scoring, an overall score, and structured feedback.
+- Session history is stored for review.
+
+### AI mentor
+- Streaming chat over Server-Sent Events (SSE).
+- Context-aware system prompt built from the user's goal, skills, roadmap, and gaps.
+- Conversation history and rolling summaries are persisted; mentor messages are rate limited per user.
+
+### Gamification
+- XP and league progression (Bronze → Silver → Gold → Platinum → Diamond).
+- Daily streaks, streak freezes, hearts, heart regeneration, and daily goals.
+- Badges and notifications for milestones.
+- The dashboard surfaces streak, XP, hearts, daily progress, next lesson, and recent notifications.
+
+### Transparent agent activity
+- An orchestrator coordinates Profiler, Assessor, JobResearcher, RoadmapPlanner, and Mentor agents.
+- An in-process event bus reacts to events such as `weak_skill`.
+- Agent decisions are written to `agent_logs` and shown in the Agent Log page.
+
+### Authentication and profiles
+- Supabase Auth with email/password, Google OAuth, and password reset.
+- Protected routes and per-user data access.
+- Editable profile, skills, certifications, and slug-based shareable profile pages.
+
+### UI and accessibility
+- Calm ink-and-emerald design system with light and dark themes.
+- Responsive layouts for mobile and desktop.
+- Reduced-motion support, a sound toggle, and consistent loading/empty/error states.
+
+### Frontend routes
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Landing page |
+| `/login`, `/signup`, `/reset-password` | Authentication flows |
+| `/onboarding` | Guided goal, company, and resume setup |
+| `/dashboard` | Daily overview and progress |
+| `/catalog` | Browse career paths and skills |
+| `/roadmap` | Roadmap timeline |
+| `/learn` | Lesson and game player |
+| `/match` | Company/role research and match view |
+| `/interview` | Mock interview flow |
+| `/agent-log` | Agent activity log |
+| `/profile` | Profile, skills, and certifications |
+| `/u/:slug` | Shareable profile page |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| **Frontend** | React 19, Vite, React Router 7 |
+| **Styling** | Tailwind CSS 3.4, Inter |
+| **Animation** | Framer Motion |
 | **Icons** | Lucide React |
+| **Client auth** | Supabase Auth (email/password + Google OAuth) |
+| **Backend** | Python, FastAPI, Uvicorn |
+| **Validation** | Pydantic v2 |
+| **Database** | Supabase Postgres with Row Level Security |
+| **LLM** | Google Gemini (primary), Ollama (fallback) |
 | **Streaming** | Server-Sent Events (SSE) |
+| **Scraping** | httpx, BeautifulSoup, lxml |
 
 ---
 
-## 🚀 Getting Started
+## Architecture
+
+```
+┌──────────────────────────────── Browser ────────────────────────────────┐
+│  React 19 SPA                                                           │
+│  React Router · Tailwind CSS · Framer Motion · Lucide                   │
+│  Pages: onboarding · dashboard · catalog · roadmap · learn · match      │
+│         interview · agent log · profile                                 │
+└───────────────┬──────────────────────────────────────┬──────────────────┘
+                │ REST + Bearer JWT                     │ SSE
+                ▼                                       ▼
+┌──────────────────────────────── FastAPI ────────────────────────────────┐
+│  Auth middleware · routers · error handlers                              │
+│  Assessment engine · lesson recommender · match engine · job scraper     │
+│  Agent orchestrator + event bus                                          │
+└───────┬───────────────────────┬────────────────────────┬─────────────────┘
+        │                       │                        │
+        ▼                       ▼                        ▼
+  Supabase Postgres       Gemini / Ollama          Public job pages
+  (service-role client)   (LLM with fallback)      (career sites)
+```
+
+### How the pieces fit together
+
+1. The browser signs in through Supabase Auth and keeps the session client-side.
+2. `src/api/client.js` attaches the Supabase access token to every backend request as `Authorization: Bearer ...`.
+3. FastAPI's `AuthMiddleware` reads the Supabase JWT and attaches the user to `request.state`.
+4. Routers use a Supabase service-role client for database work. The SQL schema also defines RLS policies for direct client access.
+5. LLM calls flow through `app/llm/client.py`, which handles retries, provider fallback, rate limits, caching, and usage logging.
+6. Mentor chat streams tokens back over SSE; agent activity is written to `agent_logs` for the Agent Log page.
+
+---
+
+## Project Structure
+
+```
+skillpath/
+├── app/                         # FastAPI backend
+│   ├── main.py                  # App entry point, catalog/roadmap/agent-log routes
+│   ├── agents/                  # Orchestrator, event bus, agent logging
+│   ├── assessment/              # Adaptive assessment engine + routes
+│   ├── core/                    # Config, auth middleware, DB client, models, errors
+│   ├── gamification/            # XP, hearts, streaks, badges, notifications
+│   ├── interview/               # AI mock interview flow
+│   ├── jobs/                    # Job-page scraper + research endpoint
+│   ├── learning/                # Lesson recommender + lesson/game routes
+│   ├── llm/                     # Gemini/Ollama client, prompts, cache, rate limits
+│   ├── match/                   # Skill-match engine + endpoint
+│   ├── mentor/                  # SSE mentor chat + history
+│   └── profile/                 # Profile, skills, certifications, public profile
+│
+├── src/                         # React frontend
+│   ├── api/                     # Fetch client, SSE helper, mock API layer
+│   ├── auth/                    # Supabase auth context + route guard
+│   ├── components/              # Game components + mentor drawer
+│   ├── design/                  # Design system (buttons, cards, badges, theme, etc.)
+│   ├── layout/                  # App shell + mentor context
+│   └── pages/                   # Route pages
+│
+├── supabase/                    # Database schema + seed SQL
+├── .env.example                 # Environment variable template
+├── index.html                   # Vite HTML entry point
+├── package.json                 # Frontend dependencies and scripts
+├── requirements.txt             # Backend Python dependencies
+├── tailwind.config.js           # Tailwind theme and tokens
+└── vite.config.js               # Vite configuration
+```
+
+Module-specific notes live alongside the code:
+
+- [`app/llm/README.md`](app/llm/README.md) — LLM client, providers, caching, and rate limits
+- [`app/assessment/README.md`](app/assessment/README.md) — adaptive assessment engine
+- [`app/jobs/README.md`](app/jobs/README.md) — job research and skill matching
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- **Node.js** 18 or higher ([Download](https://nodejs.org/))
-- **npm** (comes with Node.js) or **pnpm**
-- **Supabase account** – For authentication ([Sign up free](https://supabase.com/))
-- **Python FastAPI backend** – Optional (frontend has mock data mode)
+- **Node.js** 20.19+ (required by Vite 7)
+- **Python** 3.10+
+- **npm**
+- A **Supabase** project ([sign up free](https://supabase.com/))
+- A **Gemini API key**, or a local **Ollama** installation
 
-### Installation
+### 1. Clone and install the frontend
 
 ```bash
-# Clone the repository
 git clone <repo-url>
-cd SkillPath
-
-# Install dependencies
+cd skillpath
 npm install
 ```
 
-### Environment Setup
-
-Create a `.env` file in the project root based on `.env.example`:
-
-```env
-# ===========================================
-# PathUp Frontend Configuration
-# ===========================================
-
-# FastAPI Backend URL (required unless using mock mode)
-VITE_API_URL=http://localhost:8000
-
-# Supabase Authentication (required for auth features)
-VITE_SUPABASE_URL=your-supabase-project-url
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-
-# Mock Mode - Set 'true' to use mock data (no backend needed)
-USE_MOCK=false
-```
-
-#### Environment Variable Reference
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `VITE_API_URL` | URL of your FastAPI backend server | Yes* |
-| `VITE_SUPABASE_URL` | Your Supabase project URL | Yes |
-| `VITE_SUPABASE_ANON_KEY` | Supabase anonymous/public key | Yes |
-| `USE_MOCK` | Enable mock data mode (`true`/`false`) | No |
-
-*\*Required only when `USE_MOCK=false`*
-
-### Running the Project
+### 2. Set up the backend
 
 ```bash
-# Start development server (hot-reload enabled)
+python -m venv .venv
+source .venv/bin/activate
+
+# Windows:
+# .venv\Scripts\activate
+
+pip install -r requirements.txt
+```
+
+### 3. Configure the environment
+
+Create a `.env` file in the project root:
+
+```bash
+cp .env.example .env
+```
+
+Fill in the values for your Supabase project and LLM provider. A minimal setup looks like this:
+
+```env
+# Frontend
+VITE_API_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+USE_MOCK=false
+
+# Backend
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_KEY=your-service-role-key
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_JWT_SECRET=your-supabase-jwt-secret
+
+# LLM (Gemini)
+LLM_PROVIDER=gemini
+LLM_MODEL=gemini-2.0-flash
+GEMINI_API_KEY=your-gemini-api-key
+
+# Ollama (fallback LLM provider)
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_API_KEY=ollama
+
+# App
+APP_NAME=SkillPath
+DEBUG=false
+
+# CORS
+CORS_ORIGINS=["http://localhost:3000", "http://localhost:5173"]
+```
+
+> **Security:** only variables prefixed with `VITE_` (or `USE_`) are exposed to the browser. Never put the Supabase service-role key or the Gemini API key in a `VITE_` variable.
+
+### 4. Set up the database
+
+Open the **SQL Editor** in your Supabase project and run:
+
+1. `supabase/schema.sql` — tables, enums, indexes, triggers, functions, and RLS policies.
+2. The seed files you need (see [Database Setup](#database-setup)).
+
+Then enable the auth providers you want in **Authentication → Providers**:
+
+- **Email** — enabled by default.
+- **Google** — add your OAuth client ID and secret if you want one-click sign-in.
+- Add `http://localhost:5173/dashboard` as an allowed redirect URL.
+
+The `handle_new_user` trigger creates a matching row in `profiles` whenever a user signs up.
+
+### 5. Run the backend
+
+From the repository root:
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+- API: `http://localhost:8000`
+- Health check: `http://localhost:8000/health`
+- Interactive docs: `http://localhost:8000/docs`
+
+### 6. Run the frontend
+
+```bash
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build locally
-npm run preview
 ```
 
-The development server will typically start at `http://localhost:5173`
+Open `http://localhost:5173`.
+
+### 7. Optional: run without the backend
+
+The frontend includes a complete mock data layer:
+
+```env
+USE_MOCK=true
+```
+
+With mock mode enabled, API calls are served by `src/api/mock.js` and state is persisted in `localStorage`. Supabase Auth is still used for sign-in — mock mode removes the FastAPI backend dependency, not the authentication dependency.
+
+Set `USE_MOCK=false` when you want to use the real API.
 
 ---
 
-## 📁 Project Structure
+## Environment Variables
 
-```
-src/
-├── api/                    # API layer
-│   ├── client.js           # Axios/Fetch API client
-│   ├── mock.js             # Mock data layer for offline dev
-│   └── sse.js              # Server-Sent Events helper
-│
-├── auth/                   # Authentication
-│   ├── supabase.js         # Supabase client configuration
-│   └── ProtectedRoute.jsx  # Route guard component
-│
-├── components/             # Reusable components
-│   ├── games/              # Game components
-│   │   ├── MultipleChoice.jsx
-│   │   ├── PairMatch.jsx
-│   │   ├── FillInBlank.jsx
-│   │   ├── StepOrder.jsx
-│   │   └── SpeedRound.jsx
-│   └── mentor/             # AI Mentor chat
-│       ├── MentorDrawer.jsx
-│       └── ChatMessage.jsx
-│
-├── design/                 # Design system
-│   ├── Button.jsx
-│   ├── Card.jsx
-│   ├── Badge.jsx
-│   ├── Modal.jsx
-│   ├── Mascot.jsx          # Pixel art Claude mascot
-│   └── ThemeToggle.jsx
-│
-├── layout/                 # App layout
-│   ├── AppShell.jsx        # Main app shell with nav
-│   └── MentorContext.jsx   # React context for mentor state
-│
-└── pages/                  # Route pages
-    ├── auth/
-    │   ├── Login.jsx
-    │   ├── Signup.jsx
-    │   └── ResetPassword.jsx
-    ├── dashboard/
-    │   └── Dashboard.jsx   # Main user dashboard
-    ├── home/
-    │   └── Home.jsx        # Landing page
-    ├── learn/
-    │   ├── LessonPlayer.jsx
-    │   └── Interview.jsx   # Mock interview practice
-    ├── match/
-    │   └── JobMatch.jsx    # Job match analysis page
-    ├── onboarding/
-    │   └── Onboarding.jsx  # New user setup flow
-    ├── catalog/
-    │   └── Catalog.jsx     # Career paths browser
-    ├── profile/
-    │   ├── Profile.jsx     # User profile
-    │   └── PublicProfile.jsx
-    ├── roadmap/
-    │   └── Roadmap.jsx     # Visual skill path view
-    └── agent-log/
-        └── AgentLog.jsx    # AI agent activity log
-```
+| Variable | Used by | Description |
+|----------|---------|-------------|
+| `VITE_API_URL` | Frontend | Base URL of the FastAPI backend (defaults to `http://localhost:8000`) |
+| `VITE_SUPABASE_URL` | Frontend | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase anonymous/public key |
+| `USE_MOCK` | Frontend | `true` serves API calls from the local mock layer |
+| `SUPABASE_URL` | Backend | Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | Backend | Supabase service-role key (server-side only) |
+| `SUPABASE_ANON_KEY` | Backend | Supabase anonymous key for the anon client |
+| `SUPABASE_JWT_SECRET` | Backend | Supabase JWT secret used to verify access tokens (`HS256`) |
+| `LLM_PROVIDER` | Backend | Primary LLM provider: `gemini` or `ollama` |
+| `LLM_MODEL` | Backend | Model name, e.g. `gemini-2.0-flash` |
+| `GEMINI_API_KEY` | Backend | Google Gemini API key |
+| `OLLAMA_BASE_URL` | Backend | Ollama endpoint (default `http://localhost:11434`) |
+| `OLLAMA_API_KEY` | Backend | Ollama API key, if your setup requires one |
+| `LLM_RPM_LIMIT` | Backend | Global LLM request limit per minute (default `10`) |
+| `APP_NAME` | Backend | Application name shown by the API (set to `SkillPath`) |
+| `DEBUG` | Backend | Enables debug behaviour such as auto-reload when running the module directly |
+| `CORS_ORIGINS` | Backend | Allowed browser origins for the API |
+| `STORAGE_BUCKET` | Backend | Storage bucket name for future asset uploads |
 
 ---
 
-## 🏗️ Architecture
+## Database Setup
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        FRONTEND (React)                      │
-│  ┌─────────┐  ┌──────────┐  ┌─────────┐  ┌──────────────┐  │
-│  │  Pages  │  │ Components│  │  Design │  │   Auth       │  │
-│  │ (Routes)│  │ (Games,   │  │ System  │  │ (Supabase)   │  │
-│  │         │  │  Mentor)  │  │         │  │              │  │
-│  └────┬────┘  └─────┬────┘  └────┬────┘  └──────┬───────┘  │
-│       │             │             │               │          │
-│       └─────────────┴─────────────┴───────────────┘          │
-│                            │                                  │
-│                    ┌───────┴────────┐                        │
-│                    │   API Layer    │                        │
-│                    │ (REST + SSE)   │                        │
-│                    └───────┬────────┘                        │
-└────────────────────────────┼─────────────────────────────────┘
-                             │
-              ┌──────────────┼──────────────┐
-              ▼              ▼              ▼
-     ┌────────────────┐ ┌────────┐ ┌─────────────┐
-     │  FastAPI       │ │Supabase│ │  Mock Data  │
-     │  Backend       │ │  Auth  │ │   Layer     │
-     │  (Python)      │ │        │ │  (Dev Mode) │
-     └────────────────┘ └────────┘ └─────────────┘
-```
+`supabase/schema.sql` defines the full data model:
 
-### Key Architectural Decisions
+| Table | Purpose |
+|-------|---------|
+| `profiles` | User profile, goal, XP, streak, hearts, league, and public slug |
+| `skills`, `certifications` | User skill levels and credentials |
+| `quiz_questions`, `assessments`, `attempts` | Question bank, assessment sessions, and answers |
+| `roadmaps`, `roadmap_steps` | Generated career plans and milestones |
+| `lessons` | Cached and pre-generated lesson content |
+| `job_requirements_cache` | Researched job requirements and sources |
+| `interview_sessions` | Mock interview questions, answers, and scores |
+| `chat_messages`, `chat_summaries` | Mentor conversation history and rolling summaries |
+| `badges`, `user_badges` | Badge definitions and awards |
+| `notifications` | In-app notifications |
+| `agent_logs` | Agent decisions and activity |
+| `llm_usage` | LLM call and token accounting |
 
-- **REST Communication** – Frontend communicates with FastAPI via standard REST endpoints
-- **JWT Authentication** – Supabase handles auth; tokens stored and sent with requests
-- **SSE Streaming** – Mentor chat uses Server-Sent Events for real-time responses
-- **Mock Layer** – Full mock data support enables frontend development without backend
-- **Component Isolation** – Game components are self-contained for reusability
+RLS is enabled for user-owned tables, and the schema includes helper functions and triggers for profile creation, XP/league calculation, and badge awards.
+
+### Seed files
+
+Seed data is optional demo content. Apply it selectively depending on which features you want to exercise:
+
+| File | Contents |
+|------|----------|
+| `supabase/seed_all.sql` | All-in-one demo data: badges, quiz questions, lessons, and job cache |
+| `supabase/seed_assessment.sql` | 30 pre-generated assessment questions across Python, SQL, and React |
+| `supabase/seed_learning.sql` | Pre-written lessons for Python, SQL, React, and JavaScript |
+| `supabase/seed_jobs.sql` | Job requirements for Google, Microsoft, Meta, Amazon, and Spotify |
+| `supabase/seed.sql` | Badge definitions |
+
+> Review seed files before applying them, especially if you have customized the schema or already populated the database.
 
 ---
 
-## 📡 API Contract
+## API Overview
 
-### Core Endpoints
+All `/api/*` routes pass through the JWT auth middleware. `/health` and the FastAPI docs are public.
+
+### System and profile
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/me` | Get current user profile |
-| `POST` | `/api/me/goal` | Set/update career goal |
-| `GET` | `/api/catalog` | List available career paths |
-| `GET` | `/api/catalog/{id}` | Get career path details |
-| `POST` | `/api/assessment/start` | Begin placement assessment |
-| `POST` | `/api/assessment/submit` | Submit assessment answers |
-| `GET` | `/api/roadmap` | Get personalized learning roadmap |
-| `POST` | `/api/roadmap/complete` | Mark roadmap step complete |
-| `GET` | `/api/lessons/{id}` | Get lesson content & challenges |
-| `POST` | `/api/games/submit` | Submit game/challenge results |
-| `GET` | `/api/match` | Get job match analysis |
-| `POST` | `/api/match/analyze` | Analyze match against specific job |
-| `POST` | `/api/interview/start` | Begin mock interview session |
-| `POST` | `/api/interview/submit` | Submit interview answer |
-| `POST` | `/api/mentor/chat` | Send message to AI mentor (SSE) |
-| `GET` | `/api/agent-log` | Retrieve AI agent activity log |
-| `GET` | `/api/leaderboard` | Get current league leaderboard |
-| `GET` | `/api/streak` | Get user streak information |
+| `GET` | `/health` | Health check |
+| `GET` | `/api/me` | Get the current user profile |
+| `PUT` | `/api/me/profile` | Update profile fields |
+| `POST` | `/api/me/goal` | Set or update the target role and company |
+| `POST` | `/api/me/resume` | Upload a resume and extract skills |
+| `GET` | `/api/me/skills` | List user skills |
+| `POST` | `/api/me/skills` | Add a skill |
+| `GET` | `/api/me/certifications` | List certifications |
+| `POST` | `/api/me/certifications` | Add a certification |
+| `GET` | `/api/public/profile/{slug}` | Fetch a profile by its public slug |
+| `GET` | `/api/catalog` | List catalog items and career paths |
+| `GET` | `/api/roadmap` | Get the active roadmap |
+| `POST` | `/api/roadmap/regenerate` | Regenerate the roadmap |
+| `GET` | `/api/agent-log` | List agent activity |
+| `GET` | `/api/usage` | LLM usage statistics |
 
-> **Note:** Full API documentation is available in the [FastAPI backend repository](#).
+### Assessment and learning
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/assessment/start` | Start an adaptive assessment |
+| `POST` | `/api/assessment/answer` | Submit an answer and get the next question |
+| `GET` | `/api/assessment/{assessment_id}/result` | Get final assessment results |
+| `GET` | `/api/learning/lessons/next` | Get the next recommended lesson |
+| `GET` | `/api/learning/lessons/{lesson_id}` | Get a lesson by ID |
+| `POST` | `/api/learning/games/submit` | Submit game results and award XP |
+| `GET` | `/api/learning/skills/{skill_name}/progress` | Get progress for a skill |
+
+### Gamification
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/gamification` | Get XP, streak, hearts, league, and daily progress |
+| `GET` | `/api/notifications` | List notifications |
+| `PATCH` | `/api/notifications/{notification_id}/read` | Mark a notification as read |
+| `POST` | `/api/gamification/daily-login` | Claim the daily login bonus |
+| `POST` | `/api/gamification/submit-answers` | Submit assessment answers for scoring |
+| `POST` | `/api/gamification/lesson-complete` | Award lesson completion XP |
+| `POST` | `/api/gamification/use-streak-freeze` | Consume a streak freeze |
+| `POST` | `/api/gamification/regen-hearts` | Regenerate hearts |
+
+### Jobs, match, mentor, and interview
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/jobs/research` | Research a company/role and extract requirements |
+| `GET` | `/api/match?role=&company=` | Calculate a skill match against a role |
+| `POST` | `/api/mentor/chat` | Stream a mentor response over SSE |
+| `GET` | `/api/mentor/history` | Get mentor chat history |
+| `POST` | `/api/interview/start` | Start a mock interview |
+| `POST` | `/api/interview/answer` | Submit an interview answer and get feedback |
+| `GET` | `/api/interview/sessions` | List past interview sessions |
+
+> The FastAPI docs at `/docs` are the source of truth for request and response schemas.
 
 ---
 
-## 🎨 Design System
+## AI Layer
 
-### Color Palette
+The backend centralizes all model access in `app/llm/`:
 
-| Color | Hex | Usage |
+- **Provider abstraction** — Gemini is the primary provider; Ollama is the fallback. If both fail, the API returns a graceful degraded response instead of crashing.
+- **Retries** — transient 429/5xx errors and connection failures are retried with exponential backoff.
+- **Rate limiting** — a global token bucket limits LLM requests per minute, and per-user limits protect expensive features such as mentor chat.
+- **Caching** — lesson content, quiz questions, job requirements, and roadmaps are cached in Supabase to avoid repeat generation.
+- **Usage logging** — every call is recorded in `llm_usage` with provider, model, token counts, and success status.
+- **Prompt templates** — resume parsing, job extraction, quiz generation, lesson generation, roadmap planning, interview scoring, and mentor chat prompts live in `app/llm/prompts.py`.
+
+### Agents and events
+
+`app/agents/orchestrator.py` coordinates the product's background reasoning:
+
+- **Profiler** — tracks goal changes.
+- **Assessor** — records assessment outcomes and flags weak skills.
+- **JobResearcher** — records job research activity.
+- **RoadmapPlanner** — regenerates roadmaps from goals, skills, and gaps.
+- **Mentor** — records mentor conversations.
+
+The event bus emits events such as `goal_changed`, `assessment_completed`, `weak_skill`, and `roadmap_updated`. The `weak_skill` handler creates a targeted notification and logs the recommendation.
+
+---
+
+## Design System
+
+### Palette
+
+| Token | Hex | Usage |
 |-------|-----|-------|
-| **Navy Primary** | `#1e3a5f` | Headers, primary actions |
-| **Navy Dark** | `#0f172a` | Backgrounds, text |
-| **Amber Accent** | `#f59e0b` | CTAs, highlights, XP |
-| **Amber Light** | `#fbbf24` | Hover states, badges |
-| **Success Green** | `#22c55e` | Correct answers, completion |
-| **Error Red** | `#ef4444` | Wrong answers, hearts lost |
-| **Surface** | `#ffffff` / `#1e293b` | Cards, containers (light/dark) |
+| **Ink** | `#18181b` | Primary text, dark surfaces |
+| **Ink soft** | `#3f3f46` | Secondary text |
+| **Accent** | `#047857` | Primary actions, progress, success states |
+| **Amber** | `#d97706` | Highlights, XP, streaks |
+| **Success** | `#059669` | Correct answers, completion |
+| **Danger** | `#dc2626` | Errors, lost hearts |
+| **Canvas** | `#faf9f7` | Light-mode page background |
+| **Surface** | `#ffffff` / `#18181b` | Cards and containers (light/dark) |
 
-### Core Components
+### Core components
 
 | Component | Description |
 |-----------|-------------|
-| `Button` | Primary, secondary, ghost, danger variants |
-| `Card` | Content container with hover effects |
-| `Badge` | Status indicators, XP displays, levels |
+| `Button` | Primary, secondary, accent, outline, ghost, and danger variants |
+| `Card` | Content container with interactive and elevated variants |
+| `Badge` | Status, difficulty, and achievement indicators |
 | `Modal` | Dialog overlays |
-| `Mascot` | Pixel art Claude character with animations |
-| `ThemeToggle` | Dark/light mode switcher |
 | `ProgressBar` | Animated progress indicators |
-| `XPBar` | Experience points progress bar |
-| `HeartsDisplay` | Lives/health indicator |
-| `StreakCounter` | Daily streak fire icon + count |
+| `XPCounter` | Experience points display |
+| `HeartsBar` | Lives/health indicator |
+| `StreakFlame` | Daily streak indicator |
+| `Mascot` | Compact brand mark used across the app |
+| `Confetti` | Completion celebration |
+| `Toast` | Transient success/error feedback |
+| `StateViews` | Shared loading, empty, and error states |
+| `ThemeProvider` / `useTheme` | Light/dark theme management |
 
-### Animation Patterns
+### Interaction patterns
 
-- **Page Transitions** – Fade + slide with Framer Motion
-- **Game Feedback** – Shake (wrong), bounce (correct), confetti (completion)
-- **Mascot** – Idle breathing, celebratory, thinking states
-- **Loading States** – Skeleton screens, pulse animations
-
-### Responsive Breakpoints
-
-| Breakpoint | Width | Target |
-|------------|-------|--------|
-| `sm` | 640px | Mobile landscape |
-| `md` | 768px | Tablets |
-| `lg` | 1024px | Small laptops |
-| `xl` | 1280px | Desktops |
+- Framer Motion transitions for page and element entrances.
+- Shake and bounce feedback for incorrect and correct answers.
+- Confetti on lesson and interview completion.
+- Reduced-motion support through `usePrefersReducedMotion`.
+- Optional UI sounds with a global mute toggle.
 
 ---
 
-## 🤝 Contributing
+## Scripts
 
-Contributions are welcome! Please follow these steps:
-
-1. **Fork** the repository
-2. Create a **feature branch**: `git checkout -b feature/your-feature-name`
-3. Make your changes and **test** thoroughly
-4. **Commit** with clear messages: `git commit -m "Add: new feature"`
-5. **Push** to your fork: `git push origin feature/your-feature-name`
-6. Open a **Pull Request**
-
-### Development Guidelines
-
-- Follow existing code style and conventions
-- Write components that work in both light and dark modes
-- Ensure mobile responsiveness for all new features
-- Test game components with mock data before integrating APIs
-- Keep game components self-contained and reusable
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Build the frontend for production |
+| `npm run preview` | Preview the production build locally |
+| `uvicorn app.main:app --reload --port 8000` | Start the FastAPI backend with auto-reload |
+| `pytest` | Run the backend test suite |
 
 ---
 
-## 📄 License
+## Testing
+
+### Backend
+
+The backend ships with a pytest suite built on FastAPI's `TestClient`. The tests run without a live Supabase project or LLM provider configured.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install pytest
+pytest
+```
+
+The suite lives in `tests/` and currently covers:
+
+- API health check
+- Protected-route authentication (missing/invalid JWT)
+- Skill-match engine calculations
+- Agent logging safety
+- Resume text extraction
+
+### Frontend
+
+The frontend does not currently include a test framework. To verify that the app compiles before shipping changes:
+
+```bash
+npm run build
+```
+
+---
+
+## Troubleshooting
+
+- **`401 Missing or invalid authorization header`** — sign in through the frontend so the API client can attach a Supabase token.
+- **No data in the app** — apply `supabase/schema.sql` and at least one seed file, or enable `USE_MOCK=true`.
+- **LLM calls fail** — verify `GEMINI_API_KEY`, or switch to `LLM_PROVIDER=ollama` and make sure Ollama is running.
+- **CORS errors** — add the frontend origin to `CORS_ORIGINS` and restart the backend.
+- **Supabase auth does not work** — confirm `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and add the frontend URL to the allowed redirect URLs in Supabase.
+- **Backend import errors** — run `uvicorn app.main:app` from the repository root so the `app` package is importable.
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/your-feature-name`.
+3. Make your changes and test them.
+4. Commit with a clear message: `git commit -m "Add: your feature"`.
+5. Push the branch and open a pull request.
+
+### Guidelines
+
+- Follow the existing code style and structure.
+- Keep secrets out of the repository; never commit `.env`.
+- Only expose browser-safe values with the `VITE_` prefix.
+- Update the mock API layer when adding a new frontend API call.
+- Check both light and dark modes, and respect reduced-motion preferences.
+- Use the shared design tokens and components instead of one-off styles.
+- Update the relevant module README when changing a backend module.
+
+---
+
+## License
 
 This project is licensed under the **MIT License**.
 
-```
+```text
 MIT License
 
-Copyright (c) 2026 PathUp
+Copyright (c) 2026 SkillPath
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -382,20 +628,20 @@ SOFTWARE.
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
-- **[Supabase](https://supabase.com/)** – Authentication & backend services
-- **[Vite](https://vitejs.org/)** – Blazing fast build tool
-- **[Tailwind CSS](https://tailwindcss.com/)** – Utility-first CSS framework
-- **[Framer Motion](https://www.framer.com/motion/)** – React animation library
-- **[Lucide](https://lucide.dev/)** – Beautiful open-source icons
-- **[React Router](https://reactrouter.com/)** – Routing for React
+- [Supabase](https://supabase.com/) — authentication, Postgres, and storage
+- [FastAPI](https://fastapi.tiangolo.com/) — Python API framework
+- [Vite](https://vitejs.dev/) — frontend build tool
+- [React](https://react.dev/) — UI library
+- [Tailwind CSS](https://tailwindcss.com/) — utility-first styling
+- [Framer Motion](https://www.framer.com/motion/) — animation library
+- [Lucide](https://lucide.dev/) — open-source icons
+- [React Router](https://reactrouter.com/) — client-side routing
+- [Google Gemini](https://ai.google.dev/) and [Ollama](https://ollama.com/) — LLM providers
 
 ---
 
 <p align="center">
-  Built with ❤️ for the next generation of learners
+  Built for learners who want a measurable path forward.
 </p>
-=======
-# skillpath
->>>>>>> 154cd46ede9a8822489f2e556f1b700584c59cdc

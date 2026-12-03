@@ -32,7 +32,7 @@ const TYPE_FILTERS = [
 const DIFFICULTY_VARIANT = {
   Beginner: 'green',
   Intermediate: 'orange',
-  Advanced: 'purple',
+  Advanced: 'neutral',
   Expert: 'red',
 };
 
@@ -44,7 +44,7 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
       layout
       initial={reducedMotion ? {} : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={reducedMotion ? {} : { opacity: 0, scale: 0.95 }}
+      exit={reducedMotion ? {} : { opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.2 }}
     >
       <Card
@@ -52,7 +52,7 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
         interactive
         className={`relative overflow-hidden transition-all ${
           isSelected
-            ? 'ring-4 ring-brand-navy/40 border-brand-navy'
+            ? 'border-zinc-200 ring-4 ring-zinc-200 dark:border-zinc-700 dark:ring-zinc-700'
             : ''
         }`}
         onClick={() => {
@@ -61,24 +61,24 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
         }}
       >
         {isSelected && (
-          <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-brand-navy">
-            <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100">
+            <svg className="h-3.5 w-3.5 text-white dark:text-zinc-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
         )}
 
         <div className="mb-3 flex items-start justify-between">
-          <span className="text-3xl">{item.emoji || (item.type === 'career' ? '💼' : '🔧')}</span>
+          <span className="text-2xl">{item.emoji || (item.type === 'career' ? '💼' : '🔧')}</span>
           <Badge variant={DIFFICULTY_VARIANT[item.difficulty] || 'neutral'}>
             {item.difficulty || 'Intermediate'}
           </Badge>
         </div>
 
-        <h3 className="font-display text-base font-bold text-slate-900 dark:text-white line-clamp-1">
+        <h3 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 line-clamp-1">
           {item.title}
         </h3>
-        <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400 line-clamp-2">
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
           {item.description}
         </p>
 
@@ -86,20 +86,20 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
           {(item.skills || []).slice(0, 3).map((skill) => (
             <span
               key={skill}
-              className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300"
+              className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
             >
               {skill}
             </span>
           ))}
           {(item.skills || []).length > 3 && (
-            <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
               +{(item.skills || []).length - 3} more
             </span>
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-surface-border dark:border-surface-dark-border pt-3">
-          <div className="flex items-center gap-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800">
+          <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
             {item.estimated_hours && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
@@ -107,13 +107,13 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
               </span>
             )}
             {item.xp_reward && (
-              <span className="flex items-center gap-1 text-brand-amber font-extrabold">
+              <span className="flex items-center gap-1 font-medium text-amber-600">
                 <Zap className="h-3.5 w-3.5 fill-current" />
                 {item.xp_reward} XP
               </span>
             )}
           </div>
-          <Badge variant={item.type === 'career' ? 'blue' : 'purple'} className="text-[10px]">
+          <Badge variant={item.type === 'career' ? 'green' : 'neutral'} className="text-[10px]">
             {item.type === 'career' ? 'Career Path' : 'Skill'}
           </Badge>
         </div>
@@ -129,7 +129,7 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
               }}
             >
               <Star className="h-3.5 w-3.5" />
-              Set as Goal
+              Set as goal
             </Button>
           </div>
         )}
@@ -160,7 +160,7 @@ export function CatalogPage() {
       if (searchQuery.trim()) params.q = searchQuery.trim();
       if (activeCategory !== 'All') params.category = activeCategory;
       if (activeType !== 'all') params.type = activeType;
-      
+
       const result = await api.getCatalog(params);
       setItems(result.items || []);
     } catch (err) {
@@ -207,31 +207,31 @@ export function CatalogPage() {
   const hasActiveFilters = searchQuery || activeCategory !== 'All' || activeType !== 'all';
 
   return (
-    <div className="min-h-screen bg-surface-muted dark:bg-surface-dark px-4 py-6 sm:px-6">
+    <div className="min-h-screen bg-[#faf9f7] px-4 py-6 dark:bg-zinc-950 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-            Career Catalog
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+            Career catalog
           </h1>
-          <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Explore career paths and skills to level up your professional journey.
           </p>
         </header>
 
         <div className="mb-5 space-y-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search careers, skills, technologies..."
-              className="w-full rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card py-3.5 pl-12 pr-10 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-teal focus:outline-none focus:ring-4 focus:ring-brand-teal/30"
+              className="field pl-12"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-4 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -244,10 +244,10 @@ export function CatalogPage() {
                 <button
                   key={filter.id}
                   onClick={() => { sound.click(); setActiveType(filter.id); }}
-                  className={`rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-colors ${
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     activeType === filter.id
-                      ? 'border-brand-teal bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
-                      : 'border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card text-slate-600 dark:text-slate-300 hover:border-brand-teal/50'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
                   }`}
                 >
                   {filter.label}
@@ -258,7 +258,7 @@ export function CatalogPage() {
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="flex items-center gap-1.5 text-xs font-extrabold text-brand-teal hover:underline"
+                className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
               >
                 <X className="h-3.5 w-3.5" />
                 Clear filters
@@ -267,15 +267,15 @@ export function CatalogPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Filter className="mr-1 h-4 w-4 self-center text-slate-400" />
+            <Filter className="mr-1 h-4 w-4 self-center text-zinc-400" />
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => { sound.click(); setActiveCategory(cat); }}
-                className={`rounded-full border-2 px-3 py-1 text-xs font-extrabold uppercase tracking-wide transition-colors ${
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   activeCategory === cat
-                    ? 'border-brand-navy-light bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300'
-                    : 'border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card text-slate-500 dark:text-slate-400 hover:border-brand-navy-light/50'
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700'
                 }`}
               >
                 {cat}
@@ -286,9 +286,9 @@ export function CatalogPage() {
 
         {error && (
           <Card variant="danger" className="mb-4">
-            <p className="text-sm font-bold">Error loading catalog: {error}</p>
+            <p className="text-sm font-medium">Error loading catalog: {error}</p>
             <Button size="sm" variant="outline" className="mt-2" onClick={fetchCatalog}>
-              Try Again
+              Try again
             </Button>
           </Card>
         )}
@@ -307,13 +307,13 @@ export function CatalogPage() {
           >
             {hasActiveFilters && (
               <Button variant="outline" size="sm" onClick={clearFilters}>
-                Clear Filters
+                Clear filters
               </Button>
             )}
           </EmptyState>
         ) : (
           <>
-            <p className="mb-4 text-xs font-semibold text-slate-400 dark:text-slate-500">
+            <p className="mb-4 text-xs font-medium text-zinc-400">
               Showing {items.length} {items.length === 1 ? 'result' : 'results'}
             </p>
             <motion.div
@@ -339,14 +339,14 @@ export function CatalogPage() {
           <motion.div
             initial={reducedMotion ? {} : { y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="fixed bottom-0 left-0 right-0 z-50 border-t-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card p-4 shadow-chunky-gray dark:shadow-chunky-dark"
+            className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-200 bg-white p-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
           >
             <div className="mx-auto flex max-w-5xl items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                   Selected a career path!
                 </p>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Set it as your goal to start learning.
                 </p>
               </div>
@@ -367,7 +367,7 @@ export function CatalogPage() {
                   }}
                 >
                   <Star className="h-4 w-4" />
-                  Set as Goal
+                  Set as goal
                 </Button>
               </div>
             </div>

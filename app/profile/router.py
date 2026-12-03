@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Request
 from typing import Optional, List
+from io import BytesIO
 import uuid
 import httpx
 
@@ -46,39 +47,51 @@ async def update_profile(profile_data: ProfileBase, request: Request):
 @router.post("/me/goal", response_model=ProfileResponse)
 async def update_goal(goal: GoalUpdate, request: Request):
     user = await get_current_user(request)
-    
+    goal_role = goal.goal_role or goal.target_role
+    goal_company = goal.goal_company or goal.company
+
+    if not goal_role:
+        raise ValidationError("goal_role is required")
+
     response = supabase.table("profiles").update({
-        "goal_role": goal.goal_role,
-        "goal_company": goal.goal_company
+        "goal_role": goal_role,
+        "goal_company": goal_company,
     }).eq("id", user["id"]).execute()
-    
+
     if not response.data:
         raise NotFoundError("Profile not found")
-    
+
     supabase.table("agent_logs").insert({
         "agent_name": "goal_tracker",
         "action": "goal_updated",
-        "reasoning": f"User set goal: {goal.goal_role} at {goal.goal_company or 'any company'}",
+        "reasoning": f"User set goal: {goal_role} at {goal_company or 'any company'}",
         "user_id": user["id"],
-        "metadata": {"goal_role": goal.goal_role, "goal_company": goal.goal_company}
+        "metadata": {"goal_role": goal_role, "goal_company": goal_company},
     }).execute()
-    
+
     return response.data[0]
 
 
-@router.post("/me/resume", response_model=Dict)
+@router.post("/me/resume", response_model=dict)
 async def upload_resume(
     request: Request,
     file: UploadFile = File(...),
 ):
     user = await get_current_user(request)
     
-    if not file.filename.endswith(('.pdf', '.docx', '.txt')):
+    filename = file.filename or ""
+    lower_filename = filename.lower()
+    if not lower_filename.endswith(('.pdf', '.docx', '.txt')):
         raise ValidationError("Only PDF, DOCX, and TXT files are allowed")
-    
-    content = await file.read()
-    text_content = content.decode('utf-8', errors='ignore')
-    
+
+    content = await file.read(MAX_RESUME_BYTES + 1)
+    if len(content) > MAX_RESUME_BYTES:
+        raise ValidationError("Resume file is too large (maximum 5 MB)")
+
+    text_content = extract_resume_text(lower_filename, content)
+    if not text_content.strip():
+        raise ValidationError("Could not extract text from resume")
+
     try:
         from app.core.config import settings
         
@@ -117,6 +130,33 @@ async def upload_resume(
     
     except Exception as e:
         raise LLMError("Failed to process resume with LLM", str(e))
+
+
+MAX_RESUME_BYTES = 5 * 1024 * 1024
+
+
+def extract_resume_text(filename: str, content: bytes) -> str:
+    """Extract plain text from supported resume formats."""
+    if filename.endswith(".pdf"):
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(content))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+    if filename.endswith(".docx"):
+        from docx import Document
+
+        document = Document(BytesIO(content))
+        paragraphs = [paragraph.text for paragraph in document.paragraphs]
+        table_cells = [
+            cell.text
+            for table in document.tables
+            for row in table.rows
+            for cell in row.cells
+        ]
+        return "\n".join(paragraphs + table_cells)
+
+    return content.decode("utf-8", errors="ignore")
 
 
 async def _extract_with_gemini(content: str, settings) -> dict:

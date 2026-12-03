@@ -4,17 +4,17 @@ import { RefreshCw, Target, Lock, CheckCircle, Circle, ArrowRight, Clock, Zap, C
 import { Button, Card, Badge, ProgressBar, LoadingState, EmptyState, ErrorState, useToast, usePrefersReducedMotion } from '../../design';
 import { api } from '../../api';
 
-const STATUS_COLORS = {
-  completed: { bg: 'bg-green-100 dark:bg-green-900/30', border: 'border-green-500', text: 'text-green-700 dark:text-green-400', icon: CheckCircle, pulse: false },
-  active: { bg: 'bg-blue-100 dark:bg-blue-900/30', border: 'border-blue-500', text: 'text-blue-700 dark:text-blue-400', icon: Circle, pulse: true },
-  locked: { bg: 'bg-gray-100 dark:bg-gray-800', border: 'border-gray-300 dark:border-gray-600', text: 'text-gray-500', icon: Lock, pulse: false }
+const STATUS_STYLES = {
+  completed: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', border: 'border-emerald-200 dark:border-emerald-900', text: 'text-emerald-700 dark:text-emerald-400', icon: CheckCircle, pulse: false },
+  active: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', border: 'border-emerald-300 dark:border-emerald-800', text: 'text-emerald-700 dark:text-emerald-400', icon: Circle, pulse: true },
+  locked: { bg: 'bg-zinc-50 dark:bg-zinc-900/60', border: 'border-zinc-200 dark:border-zinc-800', text: 'text-zinc-400', icon: Lock, pulse: false }
 };
 
 export function RoadmapPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const prefersReducedMotion = usePrefersReducedMotion();
-  
+
   const [roadmap, setRoadmap] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -62,81 +62,82 @@ export function RoadmapPage() {
   if (!roadmap?.steps?.length) return <EmptyState message="No roadmap available. Generate one to get started!" icon={Target} />;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-950 p-4 md:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
+    <div className="min-h-screen bg-[#faf9f7] px-4 py-6 dark:bg-zinc-950 sm:px-6">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-3">
-              <Target className="w-8 h-8 text-blue-500" />
-              Your Career Roadmap
+            <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+              <Target className="h-7 w-7 text-zinc-800 dark:text-zinc-100" />
+              Your career roadmap
             </h1>
             {roadmap.goal_role && (
-              <p className="text-lg text-gray-600 dark:text-gray-400 mt-2">
-                Goal: <span className="font-semibold text-blue-600 dark:text-blue-400">{roadmap.goal_role}</span>
-                {roadmap.goal_company && <> at <span className="font-semibold text-purple-600 dark:text-purple-400">{roadmap.goal_company}</span></>}
+              <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
+                Goal:{' '}
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{roadmap.goal_role}</span>
+                {roadmap.goal_company && (
+                  <> at <span className="font-medium text-zinc-900 dark:text-zinc-100">{roadmap.goal_company}</span></>
+                )}
               </p>
             )}
           </div>
           <Button variant="outline" onClick={handleRegenerate} disabled={regenerating}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${regenerating ? 'animate-spin' : ''}`} />
-            {regenerating ? 'Regenerating...' : 'Regenerate Roadmap'}
+            <RefreshCw className={`h-4 w-4 ${regenerating ? 'animate-spin' : ''}`} />
+            {regenerating ? 'Regenerating...' : 'Regenerate roadmap'}
           </Button>
         </div>
 
         <div className="relative">
-          <div className="absolute left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-green-400 via-blue-400 to-gray-300 dark:from-green-600 dark:via-blue-600 dark:to-gray-700 rounded-full" />
+          <div className="absolute left-6 top-0 bottom-0 w-px bg-zinc-200 dark:bg-zinc-800" />
 
           <div className="space-y-6">
             {roadmap.steps.map((step, index) => {
-              const statusConfig = STATUS_COLORS[step.status] || STATUS_COLORS.locked;
+              const statusConfig = STATUS_STYLES[step.status] || STATUS_STYLES.locked;
               const StatusIcon = statusConfig.icon;
               const isExpanded = expandedStep === step.id;
-              const delay = prefersReducedMotion ? 0 : index * 100;
+              const delay = prefersReducedMotion ? 0 : index * 80;
 
               return (
                 <div
                   key={step.id || index}
-                  className={`relative flex items-start gap-6 opacity-0 animate-fade-in-up`}
+                  className="relative flex items-start gap-5 opacity-0 animate-fade-in-up"
                   style={{ animationDelay: `${delay}ms`, animationFillMode: 'forwards' }}
                 >
-                  <div className={`relative z-10 w-16 h-16 rounded-2xl border-4 ${statusConfig.bg} ${statusConfig.border} flex items-center justify-center flex-shrink-0 cursor-${step.status === 'active' ? 'pointer' : 'default'} hover:scale-110 transition-transform`}
+                  <div className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-xl border bg-white dark:bg-zinc-900 ${statusConfig.border} ${statusConfig.bg} ${step.status === 'active' ? 'cursor-pointer' : ''}`}
                     onClick={() => handleNodeClick(step)}
                   >
-                    <StatusIcon className={`w-7 h-7 ${statusConfig.text} ${statusConfig.pulse && !prefersReducedMotion ? 'animate-pulse' : ''}`} />
+                    <StatusIcon className={`h-6 w-6 ${statusConfig.text} ${statusConfig.pulse && !prefersReducedMotion ? 'animate-pulse' : ''}`} />
                     {step.status === 'completed' && (
-                      <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
-                        <CheckCircle className="w-3 h-3 text-white" />
+                      <div className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600">
+                        <CheckCircle className="h-3 w-3 text-white" />
                       </div>
                     )}
                   </div>
 
-                  <Card className={`flex-1 p-5 border-l-4 ${statusConfig.border} ${step.status === 'active' ? 'ring-2 ring-blue-300 dark:ring-blue-700 shadow-lg' : ''}`}>
+                  <Card className={`flex-1 p-5 ${step.status === 'active' ? 'border-zinc-200 shadow-sm dark:border-zinc-800' : ''}`}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Badge variant={step.status === 'completed' ? 'success' : step.status === 'active' ? 'info' : 'default'}>
+                        <div className="mb-2 flex items-center gap-2">
+                          <Badge variant={step.status === 'completed' ? 'success' : step.status === 'active' ? 'info' : 'neutral'}>
                             Step {index + 1}
                           </Badge>
                           {step.unit_label && (
-                            <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                               {step.unit_label}
                             </span>
                           )}
                         </div>
-                        <h3 className={`text-lg font-display font-bold ${statusConfig.text}`}>
+                        <h3 className={`text-lg font-semibold ${statusConfig.text}`}>
                           {step.title}
                         </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                          {step.skill_name}
-                        </p>
+                        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{step.skill_name}</p>
 
-                        <div className="flex items-center gap-4 mt-3 flex-wrap">
-                          <span className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                            <Zap className="w-4 h-4 text-yellow-500" />
+                        <div className="mt-3 flex items-center gap-4 flex-wrap">
+                          <span className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            <Zap className="h-4 w-4 text-amber-500" />
                             +{step.xp || 0} XP
                           </span>
-                          <span className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                            <Clock className="w-4 h-4 text-blue-500" />
+                          <span className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            <Clock className="h-4 w-4 text-zinc-500" />
                             ~{step.hours || 0} hours
                           </span>
                         </div>
@@ -144,24 +145,24 @@ export function RoadmapPage() {
                         {(step.description || step.resources?.length) && (
                           <button
                             onClick={(e) => { e.stopPropagation(); setExpandedStep(isExpanded ? null : step.id); }}
-                            className="flex items-center gap-1 text-sm text-blue-500 hover:text-blue-600 mt-2"
+                            className="mt-2 flex items-center gap-1 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                           >
-                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                             {isExpanded ? 'Less' : 'More details'}
                           </button>
                         )}
 
                         {isExpanded && (
-                          <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2">
+                          <div className="mt-3 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
                             {step.description && (
-                              <p className="text-sm text-gray-600 dark:text-gray-400">{step.description}</p>
+                              <p className="text-sm text-zinc-600 dark:text-zinc-400">{step.description}</p>
                             )}
                             {step.resources?.length > 0 && (
                               <div className="space-y-1">
-                                <p className="text-xs font-semibold text-gray-500 uppercase">Resources</p>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Resources</p>
                                 {step.resources.map((r, i) => (
                                   <a key={i} href={r.url} target="_blank" rel="noopener noreferrer"
-                                    className="block text-sm text-blue-500 hover:underline truncate">
+                                    className="block truncate text-sm text-zinc-600 hover:underline dark:text-zinc-400">
                                     {r.title || r.url}
                                   </a>
                                 ))}
@@ -169,8 +170,8 @@ export function RoadmapPage() {
                             )}
                             {step.status !== 'locked' && (
                               <div className="mt-2">
-                                <ProgressBar percent={step.progress || 0} color={step.status === 'completed' ? 'green' : 'blue'} />
-                                <p className="text-xs text-gray-500 mt-1">{step.progress || 0}% complete</p>
+                                <ProgressBar percent={step.progress || 0} color={step.status === 'completed' ? 'green' : 'emerald'} />
+                                <p className="mt-1 text-xs text-zinc-500">{step.progress || 0}% complete</p>
                               </div>
                             )}
                           </div>
@@ -178,7 +179,8 @@ export function RoadmapPage() {
 
                         {step.status === 'active' && (
                           <Button size="sm" className="mt-3" onClick={() => handleNodeClick(step)}>
-                            Start Learning <ArrowRight className="w-4 h-4 ml-1" />
+                            Start learning
+                            <ArrowRight className="ml-1 h-4 w-4" />
                           </Button>
                         )}
                       </div>

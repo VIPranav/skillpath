@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Bot,
   Briefcase,
+  Check,
   CheckCircle2,
   Compass,
   Gamepad2,
   Map,
   Moon,
-  Sparkles,
   Sun,
   Target,
 } from 'lucide-react';
@@ -18,83 +18,60 @@ import {
   Badge,
   Button,
   Card,
-  Mascot,
   ProgressBar,
-  StreakFlame,
-  XPCounter,
-  sound,
   usePrefersReducedMotion,
   useTheme,
-  useToast,
 } from '../../design';
 import { useAuth } from '../../auth';
 
-const HOW_IT_WORKS = [
+const STEPS = [
   {
     step: '01',
-    title: 'Pick Goal or Upload Resume',
-    description:
-      'Choose a dream role like Backend Engineer at Stripe or drop your resume to extract your existing skills in seconds.',
+    title: 'Define your target',
+    description: 'Choose the role you want and the company you are aiming for. Upload a resume if you want a faster start.',
     icon: Target,
-    accent: 'bg-brand-navy/15 text-brand-navy-dark dark:text-brand-navy-light border-brand-navy/40',
   },
   {
     step: '02',
-    title: 'Play a Quick Placement Game',
-    description:
-      'Skip boring forms. Answer 5 bite-sized interactive challenges to calibrate your Python, SQL, or System Design level.',
-    icon: Gamepad2,
-    accent: 'bg-brand-teal/15 text-cyan-700 dark:text-cyan-400 border-brand-teal/40',
+    title: 'Measure the gap',
+    description: 'A short placement check calibrates your current skills, so the plan focuses on what you actually need.',
+    icon: Compass,
   },
   {
     step: '03',
-    title: 'Adaptive Roadmap & AI Mentor',
-    description:
-      'Follow a winding Duolingo-style skill path with live job gap research, mock interviews, and Pip cheering you on.',
-    icon: Sparkles,
-    accent: 'bg-brand-navy-light/15 text-brand-navy-dark dark:text-brand-navy border-brand-navy-light/40',
+    title: 'Follow the plan',
+    description: 'Work through an adaptive roadmap with focused lessons, job match insights, and interview practice.',
+    icon: Map,
   },
 ];
 
 const FEATURES = [
   {
-    title: 'Winding Roadmap',
-    description:
-      'Visual milestone units that adapt whenever your skills grow or your target company changes.',
+    title: 'Adaptive roadmap',
+    description: 'A clear sequence of milestones that updates as your skills grow or your target role changes.',
     icon: Map,
-    badge: 'Adaptive Path',
-    badgeVariant: 'green',
   },
   {
-    title: 'Interactive Skill Games',
-    description:
-      'Fill-in-the-blank code, pair matching, step ordering, and speed rounds that build real muscle memory.',
+    title: 'Focused practice',
+    description: 'Short, interactive exercises that build real recall instead of passive reading.',
     icon: Gamepad2,
-    badge: 'Bite-Sized',
-    badgeVariant: 'blue',
   },
   {
-    title: 'Live Job Match & Research',
-    description:
-      'Benchmark your skill levels against real roles at Stripe, Google, Airbnb, and see exact gaps to close.',
+    title: 'Live job matching',
+    description: 'Compare your skills against real roles and see the exact gaps worth closing next.',
     icon: Briefcase,
-    badge: 'Role Intel',
-    badgeVariant: 'orange',
   },
   {
-    title: 'AI Mentor & Mock Interviews',
-    description:
-      'Chat with an always-on career coach and rehearse technical + behavioral questions with instant scoring.',
+    title: 'Interview preparation',
+    description: 'Rehearse technical and behavioral questions with structured, instant feedback.',
     icon: Bot,
-    badge: '24/7 Coach',
-    badgeVariant: 'purple',
   },
 ];
 
-const PREVIEW_NODES = [
-  { title: 'Pythonic Async & Typing', status: 'completed', xp: 60 },
-  { title: 'SQL Joins, CTEs & Indexing', status: 'active', xp: 75 },
-  { title: 'Stripe Idempotency Patterns', status: 'locked', xp: 90 },
+const PREVIEW_STEPS = [
+  { title: 'Python fundamentals', status: 'complete' },
+  { title: 'SQL joins and indexing', status: 'active' },
+  { title: 'API design patterns', status: 'locked' },
 ];
 
 export function HomePage() {
@@ -103,323 +80,311 @@ export function HomePage() {
   const reducedMotion = usePrefersReducedMotion();
   const navigate = useNavigate();
 
-  const [previewXp, setPreviewXp] = useState(1420);
-  const [previewClaimed, setPreviewClaimed] = useState(false);
-
-  const handlePreviewBoost = () => {
-    if (previewClaimed) return;
-    sound.xp();
-    setPreviewXp((prev) => prev + 25);
-    setPreviewClaimed(true);
-  };
-
   const fadeUp = (delay = 0) =>
     reducedMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 18 },
+          initial: { opacity: 0, y: 14 },
           animate: { opacity: 1, y: 0 },
           transition: { duration: 0.45, delay, ease: 'easeOut' },
         };
 
+  const primaryTarget = isAuthenticated ? '/dashboard' : '/signup';
+
   return (
-    <div className="min-h-screen bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 transition-colors">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b-2 border-surface-border dark:border-surface-dark-border bg-white/90 dark:bg-surface-dark/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40"
-          >
-            <Mascot mood="happy" size="sm" className="!gap-0" />
-            <div className="flex flex-col">
-              <span className="font-display text-2xl font-bold tracking-tight text-brand-navy">
-                PathUp
-              </span>
-              <span className="hidden text-[11px] font-extrabold uppercase tracking-wider text-slate-400 sm:block">
-                Career Quest Portal
-              </span>
-            </div>
+    <div className="min-h-screen bg-[#faf9f7] text-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-[#faf9f7]/85 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/85">
+        <div className="app-container flex h-16 items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/30">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+              P
+            </span>
+            <span className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">PathUp</span>
           </Link>
 
-          <nav aria-label="Primary actions" className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm text-zinc-500 dark:text-zinc-400 md:flex">
+            <a href="#how-it-works" className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100">
+              How it works
+            </a>
+            <a href="#features" className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100">
+              Features
+            </a>
+            <a href="#get-started" className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100">
+              Get started
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-white dark:bg-surface-dark-card text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-teal/40"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
-              {isDark ? <Sun className="h-5 w-5 text-brand-amber" /> : <Moon className="h-5 w-5 text-slate-600" />}
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {isAuthenticated ? (
               <Button size="sm" onClick={() => navigate('/dashboard')}>
-                Go to Dashboard
-                <ArrowRight className="h-4 w-4" />
+                Open dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
               <>
-                <Button variant="outline" size="sm" onClick={() => navigate('/login')}>
-                  Log In
+                <Button variant="ghost" size="sm" onClick={() => navigate('/login')} className="hidden sm:inline-flex">
+                  Log in
                 </Button>
-                <Button size="sm" onClick={() => navigate('/signup')} className="hidden sm:inline-flex">
-                  Get Started
+                <Button size="sm" onClick={() => navigate('/signup')}>
+                  Get started
                 </Button>
               </>
             )}
-          </nav>
+          </div>
         </div>
       </header>
 
       <main>
-        {/* Hero Section */}
-        <section className="relative overflow-hidden px-4 pb-14 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-brand-navy/10 blur-3xl dark:bg-brand-navy/15"
-          />
-
-          <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-12">
-            {/* Hero Left */}
-            <motion.div {...fadeUp(0)} className="lg:col-span-7 text-center lg:text-left">
-              <div className="mb-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
-                <Badge variant="green" icon={<Sparkles className="h-3.5 w-3.5" />}>
-                  Gamified Career Guidance
-                </Badge>
-                <Badge variant="blue" icon={<Compass className="h-3.5 w-3.5" />}>
-                  AI Mentor + Live Job Match
-                </Badge>
+        {/* Hero */}
+        <section className="app-container pb-20 pt-14 sm:pt-20">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            <motion.div {...fadeUp(0)} className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-600 shadow-soft dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Career development, made measurable
               </div>
 
-              <div className="mb-4 flex flex-col items-center gap-4 sm:flex-row lg:items-start">
-                <Mascot
-                  mood="waving"
-                  size="lg"
-                  className="shrink-0"
-                />
-                <div>
-                  <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-6xl">
-                    Level up your career,{' '}
-                    <span className="text-brand-navy">one quest</span> at a time.
-                  </h1>
-                  <p className="mt-4 max-w-xl text-base font-semibold leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
-                    Turn career anxiety into daily momentum. Map your skill gaps for top engineering
-                    &amp; AI roles, play 5-minute coding challenges, and practice mock interviews with Pip.
-                  </p>
-                </div>
-              </div>
+              <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-5xl lg:text-[3.4rem]">
+                Build the skills your next role actually requires.
+              </h1>
 
-              <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
-                <Button
-                  size="lg"
-                  onClick={() => navigate(isAuthenticated ? '/dashboard' : '/signup')}
-                >
-                  {isAuthenticated ? 'Continue Your Quest' : 'Start Your Quest'}
-                  <ArrowRight className="h-5 w-5" />
+              <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600 dark:text-zinc-400 sm:text-lg">
+                PathUp turns an unclear career goal into a practical plan: measure your current skills, close the right
+                gaps, and rehearse the conversations that matter.
+              </p>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button size="lg" onClick={() => navigate(primaryTarget)}>
+                  {isAuthenticated ? 'Continue your plan' : 'Create your plan'}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="lg" onClick={() => navigate('/catalog')}>
+                  Explore career tracks
                 </Button>
               </div>
 
-              <p className="mt-3 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                No credit card required · Sign in with Google or email
-              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  No credit card required
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  Personalized in minutes
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  Cancel anytime
+                </span>
+              </div>
             </motion.div>
 
-            {/* Hero Right: Interactive Preview Card */}
-            <motion.div {...fadeUp(0.12)} className="lg:col-span-5">
-              <Card variant="elevated" padding="lg" className="relative overflow-hidden">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <StreakFlame streak={7} showLabel />
-                    <XPCounter value={previewXp} size="md" />
-                  </div>
-                  <Badge variant="gold">Gold League</Badge>
-                </div>
-
-                <div className="mb-4 rounded-2xl border-2 border-surface-border dark:border-surface-dark-border bg-surface-muted dark:bg-slate-800/60 p-4">
-                  <div className="flex items-center justify-between gap-2">
+            {/* Product preview */}
+            <motion.div {...fadeUp(0.1)} className="relative lg:col-span-6">
+              <div className="rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="rounded-xl border border-zinc-200 bg-[#faf9f7] p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                        Active Quest
-                      </p>
-                      <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                        Backend Engineer @ Stripe
+                      <p className="section-label">Active plan</p>
+                      <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        Backend Engineer
                       </h2>
+                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Target: Stripe</p>
                     </div>
-                    <Badge variant="green">78% Match</Badge>
+                    <Badge variant="green">78% match</Badge>
                   </div>
-                  <ProgressBar
-                    value={previewClaimed ? 76 : 64}
-                    max={100}
-                    color="green"
-                    label="Unit 2 Progress"
-                    showPercent
-                    className="mt-3"
-                  />
-                </div>
 
-                <div className="space-y-2.5">
-                  {PREVIEW_NODES.map((node, idx) => {
-                    const isCompleted = node.status === 'completed';
-                    const isActive = node.status === 'active';
-                    return (
+                  <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between text-xs">
+                      <span className="font-medium text-zinc-600 dark:text-zinc-300">Unit 2 of 5</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">64%</span>
+                    </div>
+                    <ProgressBar value={64} />
+                  </div>
+
+                  <div className="mt-5 space-y-2">
+                    {PREVIEW_STEPS.map((step) => (
                       <div
-                        key={node.title}
-                        className={[
-                          'flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-sm font-bold',
-                          isCompleted
-                            ? 'border-brand-navy/40 bg-blue-50/70 text-blue-900 dark:bg-blue-950/30 dark:text-blue-200'
-                            : isActive
-                            ? 'border-brand-teal bg-cyan-50/80 text-cyan-950 dark:bg-cyan-950/40 dark:text-cyan-100'
-                            : 'border-surface-border dark:border-surface-dark-border bg-slate-50/60 text-slate-400 dark:bg-slate-800/40',
-                        ].join(' ')}
+                        key={step.title}
+                        className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm ${
+                          step.status === 'active'
+                            ? 'border-emerald-200 bg-emerald-50/60 text-zinc-900 dark:border-emerald-900 dark:bg-emerald-950/20 dark:text-zinc-100'
+                            : 'border-zinc-200 bg-white text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+                        }`}
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={[
-                              'flex h-7 w-7 items-center justify-center rounded-xl text-xs font-extrabold',
-                              isCompleted
-                                ? 'bg-brand-navy text-white'
-                                : isActive
-                                ? 'bg-brand-teal text-white'
-                                : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
-                            ].join(' ')}
-                          >
-                            {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                        <span className="flex items-center gap-2.5">
+                          {step.status === 'complete' ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                step.status === 'active' ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-600'
+                              }`}
+                            />
+                          )}
+                          <span className={step.status === 'complete' ? 'line-through decoration-zinc-300' : ''}>
+                            {step.title}
                           </span>
-                          <span>{node.title}</span>
-                        </div>
-                        <span className="text-xs font-extrabold uppercase text-amber-600 dark:text-amber-400">
-                          +{node.xp} XP
                         </span>
+                        {step.status === 'active' && (
+                          <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">In progress</span>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+                    ))}
+                  </div>
 
-                <div className="mt-5 flex items-center justify-between gap-3 pt-1">
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    {previewClaimed ? 'Bonus XP claimed!' : 'Try clicking the preview reward:'}
-                  </span>
-                  <Button
-                    variant={previewClaimed ? 'outline' : 'gold'}
-                    size="sm"
-                    onClick={handlePreviewBoost}
-                    disabled={previewClaimed}
-                  >
-                    {previewClaimed ? 'Claimed +25 XP' : 'Tap for +25 XP'}
-                  </Button>
-                </div>
-              </Card>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* How It Works */}
-        <section className="border-y-2 border-surface-border dark:border-surface-dark-border bg-surface-muted/70 dark:bg-slate-900/40 px-4 py-14 sm:px-6 sm:py-18">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-10 text-center">
-              <Badge variant="blue">3 Simple Steps</Badge>
-              <h2 className="mt-3 font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
-                How PathUp Works
-              </h2>
-              <p className="mx-auto mt-2 max-w-2xl text-base font-semibold text-slate-600 dark:text-slate-300">
-                Go from uncertain to interview-ready with a personalized quest tailored to your target role.
-              </p>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              {HOW_IT_WORKS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Card key={item.step} variant="elevated" className="flex flex-col justify-between">
-                    <div>
-                      <div className="mb-4 flex items-center justify-between">
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 ${item.accent}`}>
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <span className="font-display text-2xl font-bold text-slate-300 dark:text-slate-600">
-                          {item.step}
-                        </span>
-                      </div>
-                      <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600 dark:text-slate-300">
-                        {item.description}
-                      </p>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Feature Highlights Grid */}
-        <section className="px-4 py-14 sm:px-6 sm:py-20">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-10 text-center">
-              <Badge variant="purple">Everything You Need</Badge>
-              <h2 className="mt-3 font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
-                Built like a game. Backed by real career intel.
-              </h2>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2">
-              {FEATURES.map((feat) => {
-                const Icon = feat.icon;
-                return (
-                  <Card key={feat.title} variant="elevated" interactive className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-brand-navy">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                          {feat.title}
-                        </h3>
-                        <Badge variant={feat.badgeVariant}>{feat.badge}</Badge>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600 dark:text-slate-300">
-                        {feat.description}
-                      </p>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Final CTA Banner */}
-        <section className="px-4 pb-16 sm:px-6">
-          <div className="mx-auto max-w-5xl rounded-4xl border-2 border-brand-navy-dark bg-brand-navy px-6 py-10 text-white shadow-chunky-navy sm:px-10 sm:py-12">
-            <div className="flex flex-col items-center justify-between gap-6 text-center md:flex-row md:text-left">
-              <div className="flex flex-col items-center gap-4 sm:flex-row">
-                <Mascot mood="cheering" size="md" className="shrink-0" />
-                <div>
-                  <h2 className="font-display text-2xl font-bold sm:text-3xl">
-                    Ready to start your streak today?
-                  </h2>
-                  <p className="mt-1.5 max-w-xl text-sm font-bold text-emerald-50 sm:text-base">
-                    Pick your target role in 30 seconds and begin your personalized quest.
-                  </p>
+                  <div className="mt-5 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">Estimated 6 weeks remaining</span>
+                    <Button size="sm" onClick={() => navigate(primaryTarget)}>
+                      Continue
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
+              <div className="absolute -bottom-5 -left-3 hidden rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:block">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-400">Interview readiness</p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">82</span>
+                  <span className="text-xs text-emerald-700 dark:text-emerald-400">+9 this week</span>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Capability strip */}
+        <section className="border-y border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="app-container grid grid-cols-2 gap-6 py-8 sm:grid-cols-4">
+            {[
+              ['Skill gap analysis', 'Know what to learn next'],
+              ['Adaptive roadmap', 'A plan that stays current'],
+              ['Mock interviews', 'Practice with feedback'],
+              ['Job matching', 'Compare against real roles'],
+            ].map(([title, subtitle]) => (
+              <div key={title}>
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{title}</p>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="app-container py-20 sm:py-24">
+          <div className="max-w-2xl">
+            <p className="section-label">How it works</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
+              A clear path from where you are to where you want to be.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-zinc-600 dark:text-zinc-400">
+              No vague advice and no endless course catalog. Just the next useful thing to do.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-8 md:grid-cols-3">
+            {STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.step} className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="text-xs font-medium tabular-nums text-zinc-400">{item.step}</span>
+                  </div>
+                  <h3 className="mt-5 text-base font-semibold text-zinc-900 dark:text-zinc-50">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{item.description}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="border-y border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="app-container py-20 sm:py-24">
+            <div className="max-w-2xl">
+              <p className="section-label">What you get</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
+                Everything you need to prepare, in one place.
+              </h2>
+            </div>
+
+            <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800 sm:grid-cols-2">
+              {FEATURES.map((feature) => {
+                const Icon = feature.icon;
+                return (
+                  <div key={feature.title} className="bg-white p-7 dark:bg-zinc-900">
+                    <Icon className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+                    <h3 className="mt-5 text-base font-semibold text-zinc-900 dark:text-zinc-50">{feature.title}</h3>
+                    <p className="mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                      {feature.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section id="get-started" className="app-container py-20 sm:py-24">
+          <div className="rounded-2xl bg-zinc-900 px-6 py-12 text-white dark:bg-zinc-900 sm:px-12 sm:py-14">
+            <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+              <div className="max-w-xl">
+                <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Start with one clear next step.
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-zinc-300">
+                  Build your profile, set a target role, and get a plan you can act on today.
+                </p>
+              </div>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button
-                  variant="gold"
                   size="lg"
-                  onClick={() => navigate(isAuthenticated ? '/dashboard' : '/signup')}
+                  onClick={() => navigate(primaryTarget)}
+                  className="!bg-white !text-zinc-900 hover:!bg-zinc-100"
                 >
-                  {isAuthenticated ? 'Open Dashboard' : 'Create Free Account'}
+                  {isAuthenticated ? 'Open dashboard' : 'Create free account'}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => navigate('/catalog')}
+                  className="!text-zinc-200 hover:!bg-zinc-800"
+                >
+                  Browse tracks
                 </Button>
               </div>
             </div>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-zinc-200 dark:border-zinc-800">
+        <div className="app-container flex flex-col items-center justify-between gap-3 py-8 text-xs text-zinc-500 dark:text-zinc-400 sm:flex-row">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-900 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+              P
+            </span>
+            <span>PathUp</span>
+          </div>
+          <p>© {new Date().getFullYear()} PathUp. Career development, made practical.</p>
+        </div>
+      </footer>
     </div>
   );
 }

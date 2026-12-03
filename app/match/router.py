@@ -21,8 +21,11 @@ async def calculate_match(
     role: str = Query(..., description="Job role to match against"),
     company: Optional[str] = Query(None, description="Company name (optional)"),
 ):
-    user_id = getattr(request.state, "user_id", "demo-user")
-    
+    from app.core.auth import get_current_user
+
+    user = await get_current_user(request)
+    user_id = user["id"]
+
     job_reqs = await _get_job_requirements(company, role)
     
     user_skills = await _get_user_skills(user_id)
@@ -44,6 +47,7 @@ async def calculate_match(
             "matched_count": len(result["matched"]),
             "missing_count": len(result["missing"]),
         },
+        user_id=user_id,
     )
     
     return MatchResponse(
@@ -178,7 +182,7 @@ async def _enrich_missing_with_lessons(missing: list):
                 response = (
                     supabase.table("lessons")
                     .select("id, title")
-                    .ilike("skill", f"%{skill_name}%")
+                    .ilike("skill_name", f"%{skill_name}%")
                     .limit(1)
                     .execute()
                 )
@@ -187,7 +191,7 @@ async def _enrich_missing_with_lessons(missing: list):
                     lesson = response.data[0]
                     item["lesson_id"] = lesson["id"]
                     item["lesson_title"] = lesson["title"]
-                    item["lesson_link"] = f"/lessons/{lesson['id']}"
+                    item["lesson_link"] = f"/learn?lesson={lesson['id']}"
                     item["lesson_available"] = True
                 else:
                     item["lesson_available"] = False

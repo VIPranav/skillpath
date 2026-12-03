@@ -41,10 +41,10 @@ import { api } from '../../api';
 const STAGES = { setup: 'setup', question: 'question', feedback: 'feedback', complete: 'complete' };
 
 const FOCUS_COLORS = {
-  behavioral: { bg: 'bg-sky-50 dark:bg-sky-950/40', border: 'border-brand-teal', text: 'text-brand-teal', label: 'Behavioral' },
-  technical: { bg: 'bg-purple-50 dark:bg-purple-950/40', border: 'border-brand-navy-light', text: 'text-brand-navy-light', label: 'Technical' },
-  situational: { bg: 'bg-amber-50 dark:bg-amber-950/40', border: 'border-brand-amber', text: 'text-brand-amber', label: 'Situational' },
-  general: { bg: 'bg-teal-50 dark:bg-teal-950/40', border: 'border-brand-teal', text: 'text-brand-teal', label: 'General' },
+  behavioral: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', border: 'border-emerald-200 dark:border-emerald-900', text: 'text-emerald-700 dark:text-emerald-400', label: 'Behavioral' },
+  technical: { bg: 'bg-zinc-50 dark:bg-zinc-900/60', border: 'border-zinc-300 dark:border-zinc-700', text: 'text-zinc-700 dark:text-zinc-300', label: 'Technical' },
+  situational: { bg: 'bg-amber-50 dark:bg-amber-950/40', border: 'border-amber-200 dark:border-amber-900', text: 'text-amber-700 dark:text-amber-400', label: 'Situational' },
+  general: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', border: 'border-emerald-200 dark:border-emerald-900', text: 'text-emerald-700 dark:text-emerald-400', label: 'General' },
 };
 
 function ScoreGauge({ value = 0, size = 160, showLabel = true }) {
@@ -78,10 +78,9 @@ function ScoreGauge({ value = 0, size = 160, showLabel = true }) {
   }, [value, reducedMotion]);
 
   const getColor = () => {
-    if (animatedValue >= 80) return { stroke: '#58CC02', text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-100 dark:bg-emerald-900/30' };
-    if (animatedValue >= 60) return { stroke: '#1CB0F6', text: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-100 dark:bg-sky-900/30' };
-    if (animatedValue >= 40) return { stroke: '#FFC800', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30' };
-    return { stroke: '#FF4B4B', text: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-100 dark:bg-rose-900/30' };
+    if (animatedValue >= 80) return { stroke: '#059669', text: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950/50' };
+    if (animatedValue >= 60) return { stroke: '#d97706', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950/50' };
+    return { stroke: '#dc2626', text: 'text-rose-700 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950/50' };
   };
 
   const color = getColor();
@@ -96,7 +95,7 @@ function ScoreGauge({ value = 0, size = 160, showLabel = true }) {
           fill="none"
           stroke="currentColor"
           strokeWidth="10"
-          className="text-slate-200 dark:text-slate-700"
+          className="text-zinc-100 dark:text-zinc-800"
         />
         <motion.circle
           cx={center}
@@ -115,8 +114,8 @@ function ScoreGauge({ value = 0, size = 160, showLabel = true }) {
         />
       </svg>
       <div className="absolute flex flex-col items-center justify-center" style={{ width: size, height: size, marginTop: -(size + 8) }}>
-        <span className={`text-4xl font-black ${color.text}`}>{animatedValue}</span>
-        {showLabel && <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Score</span>}
+        <span className={`text-3xl font-semibold ${color.text}`}>{animatedValue}</span>
+        {showLabel && <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">Score</span>}
       </div>
     </div>
   );
@@ -262,14 +261,14 @@ export function InterviewPage() {
               initial={{ scale: 0.8 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 200 }}
-              className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-gradient-to-br from-brand-navy-light to-indigo-500 shadow-chunky-navy mx-auto"
+              className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-zinc-900 mx-auto"
             >
-              <Mic className="h-10 w-10 text-white" />
+              <Mic className="h-8 w-8 text-zinc-100" />
             </motion.div>
-            <h1 className="text-3xl font-black text-slate-800 dark:text-slate-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
               Interview Practice
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 font-bold max-w-sm mx-auto">
+            <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400 max-w-sm mx-auto">
               Practice answering interview questions with AI feedback. Choose a role to get started.
             </p>
           </div>
@@ -278,7 +277,7 @@ export function InterviewPage() {
             <div>
               <label
                 htmlFor="role-input"
-                className="block text-sm font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2"
+                className="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Target Role
               </label>
@@ -289,7 +288,7 @@ export function InterviewPage() {
                 onChange={(e) => setRole(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleStartInterview()}
                 placeholder="e.g., Frontend Developer, Product Manager..."
-                className="w-full rounded-2xl border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-3.5 text-base font-bold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand-navy-light focus:ring-4 focus:ring-brand-teal/20 transition-all"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 autoComplete="off"
               />
             </div>
@@ -297,7 +296,6 @@ export function InterviewPage() {
             <Button
               fullWidth
               size="lg"
-              variant="purple"
               loading={loading}
               disabled={!role.trim()}
               onClick={handleStartInterview}
@@ -307,7 +305,7 @@ export function InterviewPage() {
             </Button>
           </Card>
 
-          <Mascot mood="excited" message="I'll ask you realistic questions and give you detailed feedback on your answers!" />
+          <Mascot message="I'll ask you realistic questions and give you detailed feedback on your answers!" />
         </motion.div>
       </div>
     );
@@ -315,9 +313,9 @@ export function InterviewPage() {
 
   if (stage === STAGES.question && currentQuestion) {
     return (
-      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900">
+      <div className="min-h-screen flex flex-col bg-[#faf9f7] dark:bg-zinc-950">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
+        <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="max-w-3xl mx-auto px-4 py-3">
             <div className="flex items-center justify-between">
               <button
@@ -326,15 +324,15 @@ export function InterviewPage() {
                     handlePracticeAgain();
                   }
                 }}
-                className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                className="flex items-center gap-1 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Exit
               </button>
 
               <div className="flex items-center gap-3">
-                <Badge variant="purple">{role}</Badge>
-                <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">
+                <Badge variant="neutral">{role}</Badge>
+                <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   Q{currentQIndex + 1}/{totalQuestions}
                 </span>
               </div>
@@ -348,7 +346,7 @@ export function InterviewPage() {
             {/* Focus Tag */}
             <div className="flex justify-center">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider ${focusConfig.border} ${focusConfig.bg} ${focusConfig.text}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-wide ${focusConfig.border} ${focusConfig.bg} ${focusConfig.text}`}
               >
                 <Target className="h-3.5 w-3.5" />
                 {focusConfig.label}
@@ -358,12 +356,12 @@ export function InterviewPage() {
             {/* Question Card */}
             <Card variant="elevated" padding="lg" className="text-center space-y-4">
               <div className="flex items-center justify-center gap-3 mb-2">
-                <FileText className="h-6 w-6 text-brand-navy-light" />
-                <span className="text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                <FileText className="h-6 w-6 text-zinc-700" />
+                <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">
                   Question {currentQIndex + 1}
                 </span>
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100 leading-relaxed">
+              <p className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl leading-relaxed">
                 {currentQuestion.question || currentQuestion.prompt}
               </p>
             </Card>
@@ -372,9 +370,9 @@ export function InterviewPage() {
             <Card variant="default" padding="lg" className="space-y-4">
               <label
                 htmlFor="answer-textarea"
-                className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300"
+                className="flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
-                <Mic className="h-4 w-4 text-brand-navy-light" />
+                <Mic className="h-4 w-4 text-zinc-700" />
                 Your Answer
               </label>
               <textarea
@@ -384,25 +382,24 @@ export function InterviewPage() {
                 onChange={(e) => setAnswer(e.target.value)}
                 placeholder="Type your answer here... Be detailed and specific with examples."
                 rows={8}
-                className="w-full rounded-2xl border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-3.5 text-base font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand-navy-light focus:ring-4 focus:ring-brand-purple/20 transition-all resize-none leading-relaxed"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-800 placeholder:text-zinc-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 dark:text-slate-500">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
                 <span>{answer.split(/\s+/).filter(Boolean).length} words</span>
                 <span>Press Ctrl+Enter to submit</span>
               </div>
             </Card>
 
-            <Mascot mood="thinking" message="Take your time! A good answer uses the STAR method: Situation, Task, Action, Result." />
+            <Mascot message="Take your time! A good answer uses the STAR method: Situation, Task, Action, Result." />
           </div>
         </main>
 
         {/* Footer */}
-        <footer className="sticky bottom-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-700">
+        <footer className="sticky bottom-0 z-30 border-t border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="max-w-3xl mx-auto px-4 py-4">
             <Button
               fullWidth
               size="lg"
-              variant="purple"
               disabled={!answer.trim() || submitting}
               loading={submitting}
               onClick={handleSubmitAnswer}
@@ -418,11 +415,11 @@ export function InterviewPage() {
 
   if (stage === STAGES.feedback && feedbackData) {
     return (
-      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900">
-        <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
+      <div className="min-h-screen flex flex-col bg-[#faf9f7] dark:bg-zinc-950">
+        <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="max-w-3xl mx-auto px-4 py-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-extrabold text-slate-500 dark:text-slate-400">
+              <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                 Feedback for Q{currentQIndex + 1}
               </span>
               <Badge variant={feedbackData.score >= 70 ? 'success' : 'warning'}>
@@ -442,10 +439,10 @@ export function InterviewPage() {
             {/* AI Feedback */}
             <Card variant="default" padding="lg" className="space-y-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-brand-navy-light" />
-                <h3 className="font-black text-lg text-slate-800 dark:text-slate-100">AI Feedback</h3>
+                <Sparkles className="h-5 w-5 text-zinc-700" />
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">AI Feedback</h3>
               </div>
-              <p className="text-base font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-base font-medium text-zinc-600 dark:text-zinc-300 leading-relaxed">
                 {feedbackData.feedback}
               </p>
             </Card>
@@ -454,8 +451,8 @@ export function InterviewPage() {
             {feedbackData.strengths && feedbackData.strengths.length > 0 && (
               <Card variant="success" padding="md" className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-brand-navy" />
-                  <h3 className="font-black text-slate-800 dark:text-slate-100">Strengths</h3>
+                  <TrendingUp className="h-5 w-5 text-zinc-700" />
+                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Strengths</h3>
                 </div>
                 <ul className="space-y-2">
                   {feedbackData.strengths.map((strength, idx) => (
@@ -466,8 +463,8 @@ export function InterviewPage() {
                       transition={{ delay: idx * 0.1 }}
                       className="flex items-start gap-2.5"
                     >
-                      <Check className="h-5 w-5 shrink-0 mt-0.5 text-brand-navy" />
-                      <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{strength}</span>
+                      <Check className="h-5 w-5 shrink-0 mt-0.5 text-emerald-600" />
+                      <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{strength}</span>
                     </motion.li>
                   ))}
                 </ul>
@@ -478,8 +475,8 @@ export function InterviewPage() {
             {feedbackData.improvements && feedbackData.improvements.length > 0 && (
               <Card variant="warning" padding="md" className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5 text-brand-amber" />
-                  <h3 className="font-black text-slate-800 dark:text-slate-100">Areas to Improve</h3>
+                  <Lightbulb className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
+                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Areas to Improve</h3>
                 </div>
                 <ul className="space-y-2">
                   {feedbackData.improvements.map((improvement, idx) => (
@@ -490,8 +487,8 @@ export function InterviewPage() {
                       transition={{ delay: idx * 0.1 + 0.2 }}
                       className="flex items-start gap-2.5"
                     >
-                      <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-brand-amber" />
-                      <span className="text-sm font-bold text-amber-700 dark:text-amber-300">{improvement}</span>
+                      <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
+                      <span className="text-sm font-medium text-amber-700 dark:text-amber-300">{improvement}</span>
                     </motion.li>
                   ))}
                 </ul>
@@ -507,7 +504,7 @@ export function InterviewPage() {
           </div>
         </main>
 
-        <footer className="sticky bottom-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-700">
+        <footer className="sticky bottom-0 z-30 border-t border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="max-w-3xl mx-auto px-4 py-4">
             <Button
               fullWidth
@@ -544,14 +541,14 @@ export function InterviewPage() {
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
           className="space-y-4"
         >
-          <div className="inline-flex items-center justify-center h-24 w-24 rounded-full bg-gradient-to-br from-brand-navy-light to-indigo-500 shadow-chunky-navy">
-            <Trophy className="h-12 w-12 text-white" />
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-zinc-900 shadow-sm">
+            <Trophy className="h-10 w-10 text-zinc-100" />
           </div>
 
-          <h1 className="text-3xl font-black text-slate-800 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             Interview Complete!
           </h1>
-          <p className="text-lg font-bold text-slate-500 dark:text-slate-400">
+          <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
             Great practice session for {role}
           </p>
         </motion.div>
@@ -570,15 +567,15 @@ export function InterviewPage() {
               </div>
               <div className="space-y-3 text-left">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                     Questions Answered
                   </p>
-                  <p className="text-2xl font-black text-slate-800 dark:text-slate-100">
+                  <p className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
                     {completeData.results?.length || 0}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                     Total XP Earned
                   </p>
                   <XPCounter value={completeData.totalXP || 0} size="md" />
@@ -589,8 +586,8 @@ export function InterviewPage() {
 
           {/* Answer Review */}
           <Card variant="default" padding="lg" className="space-y-4">
-            <h3 className="font-black text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2">
-              <Star className="h-5 w-5 text-brand-amber-dark" />
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              <Star className="h-5 w-5 text-amber-600" />
               Answer Review
             </h3>
             <div className="space-y-3 max-h-64 overflow-auto pr-2">
@@ -604,18 +601,18 @@ export function InterviewPage() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-300 line-clamp-2">
+                    <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300 line-clamp-2">
                       Q{idx + 1}: {result.question?.question || result.question?.prompt}
                     </p>
                     <span
-                      className={`shrink-0 text-sm font-black ${
+                      className={`shrink-0 text-sm font-semibold ${
                         (result.score || 0) >= 70 ? 'text-emerald-600' : 'text-amber-600'
                       }`}
                     >
                       {result.score}/100
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2">
                     {result.answer}
                   </p>
                 </div>
