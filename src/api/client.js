@@ -3,8 +3,26 @@ import { mockApi } from './mock';
 import { streamSSE } from './sse';
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const REQUEST_TIMEOUT_MS = 30000;
+const AI_REQUEST_TIMEOUT_MS = 120000;
 
 export const USE_MOCK = import.meta.env.USE_MOCK === 'true';
+
+function normalizeGamification(data) {
+  const progress = data?.daily_goal_progress;
+  const goal = Number(progress?.goal);
+  const activitiesToday = Number(progress?.activities_today);
+  const rawPercent = typeof progress === 'number'
+    ? progress
+    : goal > 0
+      ? (activitiesToday / goal) * 100
+      : progress?.completed ? 100 : 0;
+
+  return {
+    ...data,
+    daily_goal_percent: Number.isFinite(rawPercent) ? Math.min(100, Math.max(0, rawPercent)) : 0,
+  };
+}
 
 async function getAuthToken() {
   if (supabase) {
@@ -14,34 +32,53 @@ async function getAuthToken() {
   return null;
 }
 
-async function request(path, { method = 'GET', body, headers = {}, isFormData = false } = {}) {
-  const token = await getAuthToken();
-  const reqHeaders = { ...headers };
-  if (token) reqHeaders.Authorization = `Bearer ${token}`;
-  if (!isFormData && body !== undefined) {
-    reqHeaders['Content-Type'] = 'application/json';
-  }
-
-  const url = path.startsWith('/health') ? `${API_BASE}${path}` : `${API_BASE}/api${path}`;
-  const response = await fetch(url, {
-    method,
-    headers: reqHeaders,
-    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+async function request(path, { method = 'GET', body, headers = {}, isFormData = false, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`The request timed out after ${Math.ceil(timeoutMs / 1000)} seconds. Please retry.`));
+    }, timeoutMs);
   });
 
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
-    try {
-      const errJson = await response.json();
-      detail = errJson.detail || errJson.message || detail;
-    } catch {
-      // ignore parse error
+  try {
+    const token = await Promise.race([getAuthToken(), timeout]);
+    const reqHeaders = { ...headers };
+    if (token) reqHeaders.Authorization = `Bearer ${token}`;
+    if (!isFormData && body !== undefined) {
+      reqHeaders['Content-Type'] = 'application/json';
     }
-    throw new Error(detail);
-  }
 
-  if (response.status === 204) return null;
-  return response.json();
+    const url = path.startsWith('/health') ? `${API_BASE}${path}` : `${API_BASE}/api${path}`;
+    const response = await Promise.race([fetch(url, {
+      method,
+      headers: reqHeaders,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+      signal: controller.signal,
+    }), timeout]);
+
+    if (!response.ok) {
+      let detail = `Request failed (${response.status})`;
+      try {
+        const errJson = await response.json();
+        detail = errJson.detail || errJson.message || detail;
+      } catch {
+        // ignore parse error
+      }
+      throw new Error(detail);
+    }
+
+    if (response.status === 204) return null;
+    return await Promise.race([response.json(), timeout]);
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error(`The request timed out after ${Math.ceil(timeoutMs / 1000)} seconds. Please retry.`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export const api = {
@@ -73,7 +110,7 @@ export const api = {
     if (USE_MOCK) return mockApi.uploadResume(file);
     const fd = new FormData();
     fd.append('file', file);
-    return request('/me/resume', { method: 'POST', body: fd, isFormData: true });
+    return request('/me/resume', { method: 'POST', body: fd, isFormData: true, timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   getSkills() {
@@ -94,8 +131,44 @@ export const api = {
 
   getCatalog(params = {}) {
     if (USE_MOCK) return mockApi.getCatalog(params);
-    const qs = new URLSearchParams(params).toString();
-    return request(`/catalog${qs ? `?${qs}` : ''}`);
+    return request('/catalog').then((result) => {
+      if (!Array.isArray(result)) return result?.items || [];
+
+      const items = result.map((entry, index) => {
+        const topic = String(entry.topic || '').toLowerCase();
+        const skillName = entry.skill_name || entry.title || 'Learning path';
+        const name = skillName.toLowerCase();
+        let category = 'Engineering';
+        if (/data|machine learning|\bai\b|sql/.test(name)) category = 'Data & AI';
+        else if (/devops|cloud|infrastructure|docker|kubernetes/.test(name)) category = 'Infrastructure';
+        else if (/design/.test(name)) category = 'Design';
+        else if (/product/.test(name)) category = 'Product';
+        else if (/manager|management/.test(name)) category = 'Management';
+
+        const difficulty = Number(entry.difficulty) || 3;
+        const difficultyLabel = difficulty <= 2 ? 'Beginner' : difficulty === 3 ? 'Intermediate' : difficulty === 4 ? 'Advanced' : 'Expert';
+        const minutes = Number(entry.estimated_minutes) || 0;
+        return {
+          ...entry,
+          id: `${topic}:${name}:${difficulty}:${index}`,
+          type: topic.includes('career') ? 'career' : 'skill',
+          target_role: topic.includes('career') ? skillName : undefined,
+          title: topic.includes('career') ? skillName : (entry.title || skillName),
+          description: topic.includes('career') ? `Career path toward ${skillName}.` : `Build your ${skillName} skills with guided lessons and practice.`,
+          category,
+          skills: topic.includes('career') ? [] : [skillName],
+          difficulty: difficultyLabel,
+          estimated_hours: minutes ? Math.max(1, Math.round(minutes / 60)) : undefined,
+        };
+      });
+
+      const query = String(params.q || '').trim().toLowerCase();
+      return items.filter((item) =>
+        (params.type === undefined || params.type === 'all' || item.type === params.type)
+        && (params.category === undefined || params.category === 'All' || item.category === params.category)
+        && (!query || `${item.title} ${item.description} ${item.skills.join(' ')}`.toLowerCase().includes(query))
+      );
+    });
   },
 
   getCatalogItem(id) {
@@ -103,11 +176,13 @@ export const api = {
   },
 
   startAssessment(payload) {
-    return USE_MOCK ? mockApi.startAssessment(payload) : request('/assessment/start', { method: 'POST', body: payload });
+    return USE_MOCK ? mockApi.startAssessment(payload) : request('/assessment/start', { method: 'POST', body: payload, timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   answerAssessment(payload) {
-    return USE_MOCK ? mockApi.answerAssessment(payload) : request('/assessment/answer', { method: 'POST', body: payload });
+    return USE_MOCK
+      ? mockApi.answerAssessment({ ...payload, answer: payload.answer ?? payload.user_answer })
+      : request('/assessment/answer', { method: 'POST', body: payload });
   },
 
   getAssessmentResult(id) {
@@ -117,11 +192,63 @@ export const api = {
   getNextLesson(skill = '') {
     if (USE_MOCK) return mockApi.getNextLesson(skill);
     const qs = skill ? `?skill=${encodeURIComponent(skill)}` : '';
-    return request(`/lessons/next${qs}`);
+    return request(`/learning/lessons/next${qs}`, { timeoutMs: AI_REQUEST_TIMEOUT_MS }).then((result) => {
+      if (!result?.lesson) return { ...result, questions: [] };
+
+      const lesson = result.lesson;
+      const practiceItems = Array.isArray(lesson.practice_items) ? lesson.practice_items : [];
+      const questions = practiceItems.map((item, index) => {
+        const practiceItem = typeof item === 'string' ? { question: item, type: 'exercise' } : item || {};
+        const prompt = practiceItem.question || practiceItem.question_text || practiceItem.query || practiceItem.instruction;
+        let options = practiceItem.options || [];
+        if (typeof options === 'string') {
+          try {
+            options = JSON.parse(options);
+          } catch {
+            options = [];
+          }
+        }
+        if (practiceItem.type === 'quiz' || practiceItem.type === 'multiple_choice') {
+          return {
+            id: `${lesson.id || lesson.skill_name}-${index}`,
+            type: 'multiple_choice',
+            prompt,
+            options: Array.isArray(options) ? options : [],
+            correct_answer: practiceItem.answer ?? practiceItem.correct_answer,
+            explanation: practiceItem.explanation || '',
+          };
+        }
+        return {
+          id: `${lesson.id || lesson.skill_name}-${index}`,
+          type: 'exercise',
+          prompt,
+          hint: practiceItem.hint || '',
+          correct_answer: 'completed',
+        };
+      }).filter((item) => item.prompt);
+
+      return {
+        ...lesson,
+        lesson_id: lesson.id,
+        skill: lesson.skill_name,
+        xp_reward: lesson.xp_reward || 60,
+        questions,
+        recommendation: result.reasoning,
+        recommended_skills: result.recommended_skills || [],
+      };
+    });
   },
 
   submitGame(payload) {
-    return USE_MOCK ? mockApi.submitGame(payload) : request('/games/submit', { method: 'POST', body: payload });
+    if (USE_MOCK) return mockApi.submitGame(payload);
+    return request('/learning/games/submit', {
+      method: 'POST',
+      body: { ...payload, game_type: payload.game_type === 'lesson' ? 'quiz' : payload.game_type },
+    }).then((result) => ({
+      ...result,
+      streak: result.current_streak ?? 0,
+      hearts: result.hearts_remaining,
+    }));
   },
 
   getRoadmap() {
@@ -129,7 +256,7 @@ export const api = {
   },
 
   regenerateRoadmap() {
-    return USE_MOCK ? mockApi.regenerateRoadmap() : request('/roadmap/regenerate', { method: 'POST' });
+    return USE_MOCK ? mockApi.regenerateRoadmap() : request('/roadmap/regenerate', { method: 'POST', timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   updateRoadmapStepTasks(stepId, tasks) {
@@ -139,7 +266,7 @@ export const api = {
   },
 
   researchJob(payload) {
-    return USE_MOCK ? mockApi.researchJob(payload) : request('/jobs/research', { method: 'POST', body: payload });
+    return USE_MOCK ? mockApi.researchJob(payload) : request('/jobs/research', { method: 'POST', body: payload, timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   getMatch({ role = '', company = '' } = {}) {
@@ -164,11 +291,11 @@ export const api = {
   },
 
   startInterview(payload) {
-    return USE_MOCK ? mockApi.startInterview(payload) : request('/interview/start', { method: 'POST', body: payload });
+    return USE_MOCK ? mockApi.startInterview(payload) : request('/interview/start', { method: 'POST', body: payload, timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   answerInterview(payload) {
-    return USE_MOCK ? mockApi.answerInterview(payload) : request('/interview/answer', { method: 'POST', body: payload });
+    return USE_MOCK ? mockApi.answerInterview(payload) : request('/interview/answer', { method: 'POST', body: payload, timeoutMs: AI_REQUEST_TIMEOUT_MS });
   },
 
   getAgentLog(params = {}) {
@@ -178,7 +305,8 @@ export const api = {
   },
 
   getGamification() {
-    return USE_MOCK ? mockApi.getGamification() : request('/gamification');
+    const result = USE_MOCK ? mockApi.getGamification() : request('/gamification');
+    return Promise.resolve(result).then(normalizeGamification);
   },
 
   getNotifications() {

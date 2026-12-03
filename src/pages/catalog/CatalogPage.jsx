@@ -35,7 +35,7 @@ const DIFFICULTY_VARIANT = {
   Expert: 'red',
 };
 
-function CatalogCard({ item, isSelected, onSelect, onClick }) {
+function CatalogCard({ item, isSelected, onSelect, onClick, loading }) {
   const reducedMotion = usePrefersReducedMotion();
 
   return (
@@ -122,6 +122,7 @@ function CatalogCard({ item, isSelected, onSelect, onClick }) {
             <Button
               size="sm"
               fullWidth
+              loading={loading}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect?.(item);
@@ -161,7 +162,7 @@ export function CatalogPage() {
       if (activeType !== 'all') params.type = activeType;
 
       const result = await api.getCatalog(params);
-      setItems(result.items || []);
+      setItems(Array.isArray(result) ? result : result?.items || []);
     } catch (err) {
       setError(err?.message || 'Failed to load catalog.');
       sound.error();
@@ -180,10 +181,16 @@ export function CatalogPage() {
   const handleSetAsGoal = async (item) => {
     setSettingGoal(true);
     try {
-      await api.setGoal({ target_role: item.title });
+      await api.setGoal({ target_role: item.target_role || item.title });
+      let roadmapReady = true;
+      try {
+        await api.regenerateRoadmap();
+      } catch {
+        roadmapReady = false;
+      }
       sound.success();
-      toast.xp(`"${item.title}" set as your career goal! +50 XP`);
-      setSelectedId(item.id);
+      toast.success(`"${item.title}" set as your career goal. ${roadmapReady ? 'Your roadmap is updated.' : 'Your goal is saved; regenerate your roadmap when ready.'}`);
+      setSelectedId(null);
     } catch (err) {
       sound.error();
       toast.error(err?.message || 'Failed to set goal.');
@@ -325,6 +332,7 @@ export function CatalogPage() {
                     key={item.id}
                     item={item}
                     isSelected={selectedId === item.id}
+                    loading={settingGoal}
                     onSelect={handleSetAsGoal}
                     onClick={handleCardClick}
                   />

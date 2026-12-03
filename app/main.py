@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import FastAPI, Request, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
@@ -32,6 +33,23 @@ if isinstance(configured_origins, str):
     origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
 else:
     origins = [origin.strip() for origin in configured_origins if origin.strip()]
+# Vite is commonly opened as either localhost or 127.0.0.1. Browsers treat
+# those as different origins, so allow the matching loopback spelling when
+# one of them is configured.
+for origin in tuple(origins):
+    if origin.startswith("http://localhost:"):
+        loopback_origin = origin.replace("http://localhost:", "http://127.0.0.1:", 1)
+        if loopback_origin not in origins:
+            origins.append(loopback_origin)
+    elif origin.startswith("http://127.0.0.1:"):
+        localhost_origin = origin.replace("http://127.0.0.1:", "http://localhost:", 1)
+        if localhost_origin not in origins:
+            origins.append(localhost_origin)
+    if origin in {"http://localhost:5173", "http://127.0.0.1:5173"}:
+        for host in ("localhost", "127.0.0.1"):
+            fallback_origin = f"http://{host}:5174"
+            if fallback_origin not in origins:
+                origins.append(fallback_origin)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -187,9 +205,9 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     user = await get_current_user(request)
     user_id = user["id"]
     
-    allowed, _ = await per_user_rate_limiter.check_limit(user_id, "roadmap_regeneration")
+    allowed, _ = await per_user_rate_limiter.check_limit(user_id, "roadmaps")
     if not allowed:
-        raise Exception("Roadmap can only be regenerated once every 10 minutes.")
+        raise HTTPException(status_code=429, detail="Roadmap can only be regenerated once every 10 minutes.")
     
     profile_resp = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
     profile = profile_resp.data if profile_resp.data else {}
@@ -200,7 +218,7 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     goal_company = goal_company or profile.get("goal_company")
     
     if not goal_role:
-        raise Exception("Please set a goal role first via POST /api/me/goal")
+        raise HTTPException(status_code=422, detail="Please set a goal role before generating a roadmap.")
     
     skills_resp = supabase.table("skills").select("name, level").eq("user_id", user_id).execute()
     current_skills = skills_resp.data or []
@@ -248,15 +266,42 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     }
     
     from app.llm.client import llm_client
-    roadmap_data = await llm_client.plan_roadmap(
-        goal_role,
-        current_skills,
-        match_gaps,
-        goal_company=goal_company or "any company",
-        certifications=current_certifications,
-        target_skills=target_skills,
-        target_certifications=target_certifications,
-    )
+    try:
+        roadmap_data = await asyncio.wait_for(
+            llm_client.plan_roadmap(
+                goal_role,
+                current_skills,
+                match_gaps,
+                goal_company=goal_company or "any company",
+                certifications=current_certifications,
+                target_skills=target_skills,
+                target_certifications=target_certifications,
+            ),
+            timeout=45,
+        )
+    except Exception as error:
+        logger.warning("LLM roadmap planning failed; using gap-based fallback: %s", error)
+        roadmap_data = []
+
+    if not isinstance(roadmap_data, list):
+        roadmap_data = []
+    roadmap_data = [step for step in roadmap_data if isinstance(step, dict)]
+    if not roadmap_data:
+        priority_skills = list(dict.fromkeys(match_gaps or target_skills or [goal_role]))[:8]
+        roadmap_data = [
+            {
+                "title": f"Build practical skills in {skill}",
+                "description": f"Close the {skill} gap for your {goal_role} goal with focused study and a portfolio exercise.",
+                "skill_name": skill,
+                "estimated_hours": 5,
+                "tasks": [
+                    f"Study the core {skill} concepts",
+                    f"Complete guided practice in {skill}",
+                    f"Build a small {skill} project related to {goal_role}",
+                ],
+            }
+            for skill in priority_skills
+        ]
     
     existing_roadmap_resp = (
         supabase.table("roadmaps")

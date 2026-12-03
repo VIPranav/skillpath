@@ -12,7 +12,7 @@ const SUGGESTED_PROMPTS = [
 ];
 
 export function MentorDrawer() {
-  const { isOpen, close } = useMentor();
+  const { isOpen, closeMentor: close } = useMentor();
   const toast = useToast();
   const prefersReducedMotion = usePrefersReducedMotion();
   

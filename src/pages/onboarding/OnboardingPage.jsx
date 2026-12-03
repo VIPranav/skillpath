@@ -507,49 +507,61 @@ function SummaryStep({ name, skills, certifications, goal, company, hasResume, o
   const handleStart = async () => {
     setStarting(true);
     setGenerationError('');
-    try {
-      setGenerationStage('Saving your profile...');
-      await api.updateProfile({ display_name: name.trim() });
+    let activeStage = 'Starting onboarding';
+    const runStage = async (stage, operation) => {
+      activeStage = stage;
+      setGenerationStage(stage);
+      try {
+        return await operation();
+      } catch (error) {
+        throw new Error(`${stage}: ${error?.message || 'request failed'}`);
+      }
+    };
 
-      const currentSkills = await api.getSkills();
+    try {
+      const [currentSkills, currentCertifications] = await runStage(
+        'Loading your existing profile...',
+        () => Promise.all([api.getSkills(), api.getCertifications()]),
+      );
       const existingSkillNames = new Set((currentSkills || []).map((skill) => skill.name.toLowerCase()));
       const skillsToAdd = skills.split(',').map((item) => item.trim()).filter(Boolean);
-      setGenerationStage(`Saving ${skillsToAdd.length} skill${skillsToAdd.length === 1 ? '' : 's'}...`);
-      for (const skillName of skillsToAdd) {
-        if (!existingSkillNames.has(skillName.toLowerCase())) {
-          await api.addSkill({ name: skillName, level: 0, source: 'manual' });
-          existingSkillNames.add(skillName.toLowerCase());
-        }
-      }
-
-      const currentCertifications = await api.getCertifications();
+      const newSkills = skillsToAdd.filter((skillName) => {
+        const key = skillName.toLowerCase();
+        if (existingSkillNames.has(key)) return false;
+        existingSkillNames.add(key);
+        return true;
+      });
       const existingCertificationNames = new Set((currentCertifications || []).map((certification) => certification.name.toLowerCase()));
       const certificationsToAdd = certifications.split(',').map((item) => item.trim()).filter(Boolean);
-      setGenerationStage(`Saving ${certificationsToAdd.length} certification${certificationsToAdd.length === 1 ? '' : 's'}...`);
-      for (const certificationName of certificationsToAdd) {
-        if (!existingCertificationNames.has(certificationName.toLowerCase())) {
-          await api.addCertification({ name: certificationName });
-          existingCertificationNames.add(certificationName.toLowerCase());
-        }
-      }
+      const newCertifications = certificationsToAdd.filter((certificationName) => {
+        const key = certificationName.toLowerCase();
+        if (existingCertificationNames.has(key)) return false;
+        existingCertificationNames.add(key);
+        return true;
+      });
 
-      setGenerationStage('Saving your target role and company...');
-      await api.setGoal({ target_role: goal, company: company || undefined });
-      if (company) {
-        setGenerationStage(`Researching ${company}...`);
-        try {
-          await api.researchJob({ company, role: goal });
-        } catch {
-          // Roadmap generation falls back to general role requirements if research is unavailable.
-        }
+      await runStage('Saving your profile...', () => api.updateProfile({ display_name: name.trim() }));
+      if (newSkills.length) {
+        await runStage(`Saving ${newSkills.length} skill${newSkills.length === 1 ? '' : 's'}...`, () =>
+          Promise.all(newSkills.map((skillName) => api.addSkill({ name: skillName, level: 0, source: 'manual' }))),
+        );
       }
-      setGenerationStage('Generating your personalized roadmap...');
-      await api.regenerateRoadmap();
+      if (newCertifications.length) {
+        await runStage(`Saving ${newCertifications.length} certification${newCertifications.length === 1 ? '' : 's'}...`, () =>
+          Promise.all(newCertifications.map((certificationName) => api.addCertification({ name: certificationName }))),
+        );
+      }
+      await runStage('Saving your career goal...', () =>
+        api.setGoal({ target_role: goal, company: company || undefined }),
+      );
+
+      activeStage = 'Preparing your skill assessment...';
+      setGenerationStage(activeStage);
       sound.success();
-      onStart();
+      onStart(skillsToAdd[0] || 'Python');
     } catch (error) {
       sound.error();
-      const message = error?.message || 'Could not create your personalized roadmap. Please try again.';
+      const message = error?.message || `${activeStage}: could not save your profile. Please try again.`;
       setGenerationError(message);
       toast.error(message);
       setStarting(false);
@@ -623,7 +635,7 @@ function SummaryStep({ name, skills, certifications, goal, company, hasResume, o
           Back
         </Button>
         <Button variant="primary" size="lg" loading={starting} onClick={handleStart}>
-          {starting ? generationStage || 'Building your roadmap...' : 'Build my roadmap'}
+          {starting ? generationStage || 'Preparing assessment...' : 'Continue to skill assessment'}
         </Button>
       </div>
       {generationError && (
@@ -685,9 +697,9 @@ export function OnboardingPage() {
     setCurrentStep(index);
   };
 
-  const handleRoadmapCreated = () => {
-    toast.success('Your personalized roadmap is ready.');
-    navigate('/dashboard', { replace: true });
+  const handleStartAssessment = (skill) => {
+    toast.success('Profile saved. Let’s measure your starting skills.');
+    navigate(`/assessment?skill=${encodeURIComponent(skill)}`, { replace: true });
   };
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
@@ -756,7 +768,7 @@ export function OnboardingPage() {
                   goal={goal}
                   company={company}
                   hasResume={!!resumeFile}
-                  onStart={handleRoadmapCreated}
+                  onStart={handleStartAssessment}
                   onBack={goBack}
                 />
               )}

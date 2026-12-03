@@ -309,6 +309,7 @@ function buildDefaultState() {
       display_name: 'Alex Rivera',
       avatar_url: '',
       bio: 'CS grad building resilient backend systems and leveling up every day.',
+      projects: [],
       slug: 'alex-rivera',
       goal_role: 'Backend Engineer',
       goal_company: 'Stripe',
@@ -772,7 +773,7 @@ export const mockApi = {
   async getCatalog({ q = '', category = 'All', type = 'all' } = {}) {
     await delay();
     return INITIAL_CATALOG.filter((item) => {
-      const matchType = type === 'all' || item.type === type;
+      const matchType = type === 'all' || (type === 'career' ? item.type === 'career_path' : item.type === type);
       const matchCat = category === 'All' || item.category === category;
       const needle = q.trim().toLowerCase();
       const matchSearch =
@@ -781,7 +782,7 @@ export const mockApi = {
         item.description.toLowerCase().includes(needle) ||
         item.skills.some((s) => s.toLowerCase().includes(needle));
       return matchType && matchCat && matchSearch;
-    });
+    }).map((item) => ({ ...item, type: item.type === 'career_path' ? 'career' : item.type }));
   },
 
   async getCatalogItem(id) {
@@ -1313,6 +1314,7 @@ export const mockApi = {
         skills: state.skills.slice(0, 4),
         badge_count: 3,
         skill_count: 4,
+        projects: [],
       };
     }
     const earnedBadges = state.badges.filter((b) => b.earned);
@@ -1320,6 +1322,7 @@ export const mockApi = {
       display_name: state.profile.display_name,
       avatar_url: state.profile.avatar_url,
       bio: state.profile.bio,
+      projects: state.profile.projects || [],
       slug: state.profile.slug,
       goal_role: state.profile.goal_role,
       goal_company: state.profile.goal_company,

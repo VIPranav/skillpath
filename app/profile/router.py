@@ -265,6 +265,28 @@ async def get_public_profile(slug: str, request: Request):
     
     badge_count_resp = supabase.table("user_badges").select("id", count="exact").eq("user_id", profile["id"]).execute()
     skill_count_resp = supabase.table("skills").select("id", count="exact").eq("user_id", profile["id"]).execute()
+    skills_resp = supabase.table("skills").select("name, level, source").eq("user_id", profile["id"]).order("name").execute()
+    certifications_resp = (
+        supabase.table("certifications")
+        .select("name, issuer, issue_date, certificate_url")
+        .eq("user_id", profile["id"])
+        .order("created_at", desc=True)
+        .execute()
+    )
+    badges_resp = (
+        supabase.table("user_badges")
+        .select("earned_at, badges(name, description, icon)")
+        .eq("user_id", profile["id"])
+        .order("earned_at", desc=True)
+        .execute()
+    )
+    badges = []
+    for earned in badges_resp.data or []:
+        badge = earned.get("badges") or {}
+        if isinstance(badge, list):
+            badge = badge[0] if badge else {}
+        if badge:
+            badges.append({**badge, "earned_at": earned.get("earned_at")})
     
     return PublicProfileResponse(
         display_name=profile.get("display_name"),
@@ -272,7 +294,14 @@ async def get_public_profile(slug: str, request: Request):
         bio=profile.get("bio"),
         goal_role=profile.get("goal_role"),
         xp=profile.get("xp", 0),
+        streak=profile.get("streak", 0),
         league=profile.get("league", "bronze"),
         badge_count=badge_count_resp.count if hasattr(badge_count_resp, 'count') else 0,
-        skill_count=skill_count_resp.count if hasattr(skill_count_resp, 'count') else 0
+        skill_count=skill_count_resp.count if hasattr(skill_count_resp, 'count') else 0,
+        projects=profile.get("projects") or [],
+        skills=skills_resp.data or [],
+        certifications=certifications_resp.data or [],
+        badges=badges,
+        slug=profile.get("slug"),
+        created_at=profile.get("created_at"),
     )

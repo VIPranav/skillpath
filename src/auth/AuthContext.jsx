@@ -8,10 +8,8 @@ const AuthContext = createContext({
   loading: true,
   isAuthenticated: false,
   login: async () => {},
-  signup: async () => {},
   logout: async () => {},
   resetPassword: async () => {},
-  loginWithGoogle: async () => {},
 });
 
 export function AuthProvider({ children }) {
@@ -26,12 +24,21 @@ export function AuthProvider({ children }) {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session || null);
-      setUser(data.session?.user || null);
-      setLoading(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        setSession(data.session || null);
+        setUser(data.session?.user || null);
+      })
+      .catch((error) => {
+        console.error('Could not restore the Supabase session:', error);
+        if (!mounted) return;
+        setSession(null);
+        setUser(null);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession || null);
@@ -51,36 +58,6 @@ export function AuthProvider({ children }) {
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return data;
-  }, []);
-
-  const signup = useCallback(async (email, password, displayName) => {
-    if (!supabase) {
-      throw new Error('Supabase is not configured. Please check your environment variables.');
-    }
-
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { display_name: displayName },
-        emailRedirectTo: `${window.location.origin}/onboarding`,
-      },
-    });
-    if (error) throw error;
-    return data;
-  }, []);
-
-  const loginWithGoogle = useCallback(async (redirectPath = '/dashboard') => {
-    if (!supabase) {
-      throw new Error('Supabase is not configured. Please check your environment variables.');
-    }
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}${redirectPath}` },
-    });
     if (error) throw error;
     return data;
   }, []);
@@ -115,10 +92,8 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(user),
         login,
-        signup,
         logout,
         resetPassword,
-        loginWithGoogle,
       }}
     >
       {children}

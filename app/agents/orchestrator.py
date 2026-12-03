@@ -150,8 +150,15 @@ class Orchestrator:
 
     async def _handle_weak_skill(self, data: dict):
         user_id = data.get("user_id")
-        skill = data.get("skill")
+        skill = data.get("skill") or data.get("skill_name") or "this skill"
+        # Assessment events report accuracy as a fraction (0–1), while the
+        # Assessor agent reports a percentage (0–100).
         score = data.get("score")
+        if score is None:
+            score = data.get("accuracy")
+            if score is not None:
+                score = float(score) * 100
+        score = float(score or 0)
 
         await self.roadmap_planner.log(
             action="weak_skill_detected",
@@ -166,8 +173,8 @@ class Orchestrator:
                 "user_id": user_id,
                 "type": "suggestion",
                 "title": f"Improve your {skill} skills",
-                "message": f"You scored {score:.0f}% on {skill}. Consider focusing on this area!",
-                "action_url": f"/learn?topic={skill}",
+                "message": f"You scored {score:.0f}% on {skill}. Start a focused lesson, then reassess to track your progress.",
+                "action_url": f"/learn?skill={skill}",
                 "read": False,
             }).execute()
         except Exception as e:

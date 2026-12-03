@@ -202,7 +202,7 @@ async def submit_answer(request: Request, body: AnswerSubmit):
     if progress["is_complete"]:
         assessment_complete = True
         final_result = await _finalize_assessment(
-            user["id"], assessment_id, progress
+            user["id"], assessment_id, progress, assessment.get("topic", "General")
         )
     else:
         all_questions = await assessment_engine.get_or_generate_questions(
@@ -291,7 +291,7 @@ async def get_assessment_result(assessment_id: str, request: Request):
 
 
 async def _finalize_assessment(
-    user_id: str, assessment_id: str, progress: dict
+    user_id: str, assessment_id: str, progress: dict, topic: str = "General"
 ) -> dict:
     """Finalize an assessment and calculate results"""
     score = progress["correct"]
@@ -305,11 +305,21 @@ async def _finalize_assessment(
 
     weak_skills = assessment_engine.check_weak_skills(assessment_id)
 
+    # Keep assessment outcomes in the agent activity stream and let the
+    # Assessor publish adaptive follow-up recommendations.
+    try:
+        from app.agents.orchestrator import orchestrator
+        await orchestrator.assessor.handle_assessment_complete(
+            user_id, topic, score, total
+        )
+    except Exception as exc:
+        logger.warning("Could not publish assessment outcome to agents: %s", exc)
+
     for skill in weak_skills:
         await event_bus.emit("weak_skill", {
             "user_id": user_id,
             "assessment_id": assessment_id,
-            "skill_name": skill,
+            "skill": skill,
             "accuracy": _get_skill_accuracy(assessment_id, skill),
         })
 

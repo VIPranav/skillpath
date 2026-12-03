@@ -47,12 +47,12 @@ export function PublicProfilePage() {
         <Card className="p-6 md:p-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-start">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-3xl font-semibold text-zinc-100 md:h-32 md:w-32 md:text-4xl">
-              {profile.name?.charAt(0)?.toUpperCase() || '?'}
+              {profile.display_name?.charAt(0)?.toUpperCase() || profile.name?.charAt(0)?.toUpperCase() || '?'}
             </div>
 
             <div className="flex-1">
               <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 md:text-3xl">
-                {profile.name}
+                {profile.display_name || profile.name}
               </h1>
               {profile.slug && (
                 <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -72,10 +72,10 @@ export function PublicProfilePage() {
                     {profile.location}
                   </span>
                 )}
-                {profile.joined_at && (
+                {(profile.created_at || profile.joined_at) && (
                   <span className="flex items-center gap-1">
                     <Calendar className="w-4 h-4" />
-                    Joined {new Date(profile.joined_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    Joined {new Date(profile.created_at || profile.joined_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                   </span>
                 )}
               </div>
@@ -107,7 +107,7 @@ export function PublicProfilePage() {
           <Card className="p-4 text-center">
             <Target className="mx-auto mt-1 h-8 w-8 text-emerald-600" />
             <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              {profile.skills_count || (profile.skills?.length) || 0}
+              {profile.skill_count ?? profile.skills_count ?? profile.skills?.length ?? 0}
             </p>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">Skills</p>
           </Card>
@@ -142,9 +142,24 @@ export function PublicProfilePage() {
                   <div>
                     <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">{cert.name}</p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {cert.issuer}{cert.date ? ` · ${cert.date}` : ''}
+                      {cert.issuer}{(cert.issue_date || cert.date) ? ` · ${cert.issue_date || cert.date}` : ''}
                     </p>
                   </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {profile.projects?.length > 0 && (
+          <Card className="p-6">
+            <h2 className="mb-4 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Projects</h2>
+            <div className="space-y-3">
+              {profile.projects.map((project, index) => (
+                <div key={`${project.name}-${index}`} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+                  <p className="font-medium text-zinc-900 dark:text-zinc-50">{project.name}</p>
+                  {project.description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{project.description}</p>}
+                  {project.url && <a href={project.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-emerald-700 underline dark:text-emerald-400">View project</a>}
                 </div>
               ))}
             </div>

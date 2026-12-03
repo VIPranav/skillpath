@@ -38,7 +38,7 @@ This repository contains the complete product:
 ### Goal-first onboarding
 - Pick a target role and an optional target company.
 - Upload a resume (`.pdf`, `.docx`, `.txt`) and let the backend extract skills, suggest a role, and summarize experience.
-- New accounts are routed through a guided onboarding flow before reaching the dashboard.
+- Add existing skills and certifications during onboarding, then take a short assessment before reaching the dashboard.
 
 ### Adaptive assessment engine
 - Placement quizzes with multiple-choice, true/false, fill-in-the-blank, pair-matching, and step-ordering questions.
@@ -53,9 +53,10 @@ This repository contains the complete product:
 - Steps link into focused lessons and track completion.
 
 ### Interactive learning
-- Lesson player with four practice game types: multiple choice, fill-in-the-blank, pair matching, and step ordering.
+- Lesson player with multiple choice, fill-in-the-blank, pair matching, step ordering, and practical exercises.
 - XP for correct answers, streak bonuses, hearts on mistakes, and a completion summary.
 - Lesson content and questions are cached so repeat visits stay fast.
+- Assessment results update skill levels and trigger a roadmap refresh; weak areas add a focused lesson recommendation.
 
 ### Job research and skill matching
 - Scrapes public career pages and job boards (robots.txt aware, rate limited).
@@ -85,9 +86,11 @@ This repository contains the complete product:
 - Agent decisions are written to `agent_logs` and shown in the Agent Log page.
 
 ### Authentication and profiles
-- Supabase Auth with email/password, Google OAuth, and password reset.
+- Supabase Auth with administrator-provisioned email/password accounts and password reset.
+- Public self-registration and Google OAuth are disabled in the application.
 - Protected routes and per-user data access.
-- Editable profile, skills, certifications, and slug-based shareable profile pages.
+- Editable profile, skills, certifications, and project portfolio.
+- Slug-based shareable profiles show skills, certifications, projects, and earned badges.
 
 ### UI and accessibility
 - Calm ink-and-emerald design system with light and dark themes.
@@ -99,16 +102,18 @@ This repository contains the complete product:
 | Route | Purpose |
 |-------|---------|
 | `/` | Landing page |
-| `/login`, `/signup`, `/reset-password` | Authentication flows |
+| `/login`, `/reset-password` | Sign-in and password reset |
+| `/signup` | Redirects to sign-in; accounts are provisioned by an administrator |
 | `/onboarding` | Guided goal, company, and resume setup |
 | `/dashboard` | Daily overview and progress |
+| `/assessment` | Assess a selected skill and refresh the roadmap |
 | `/catalog` | Browse career paths and skills |
 | `/roadmap` | Roadmap timeline |
 | `/learn` | Lesson and game player |
 | `/match` | Company/role research and match view |
 | `/interview` | Mock interview flow |
 | `/agent-log` | Agent activity log |
-| `/profile` | Profile, skills, and certifications |
+| `/profile` | Profile, skills, certifications, and projects |
 | `/profile/certifications` | Curated certification catalog and credential management |
 | `/u/:slug` | Shareable profile page |
 
@@ -122,7 +127,7 @@ This repository contains the complete product:
 | **Styling** | Tailwind CSS 3.4, Inter |
 | **Animation** | Framer Motion |
 | **Icons** | Lucide React |
-| **Client auth** | Supabase Auth (email/password + Google OAuth) |
+| **Client auth** | Supabase Auth (administrator-provisioned email/password accounts) |
 | **Backend** | Python, FastAPI, Uvicorn |
 | **Validation** | Pydantic v2 |
 | **Database** | Supabase Postgres with Row Level Security |
@@ -138,8 +143,8 @@ This repository contains the complete product:
 ┌──────────────────────────────── Browser ────────────────────────────────┐
 │  React 19 SPA                                                           │
 │  React Router · Tailwind CSS · Framer Motion · Lucide                   │
-│  Pages: onboarding · dashboard · catalog · roadmap · learn · match      │
-│         interview · agent log · profile                                 │
+│  Pages: onboarding · assessment · dashboard · catalog · roadmap         │
+│         learn · match · interview · agent log · profile                 │
 └───────────────┬──────────────────────────────────────┬──────────────────┘
                 │ REST + Bearer JWT                     │ SSE
                 ▼                                       ▼
@@ -288,15 +293,10 @@ Open the **SQL Editor** in your Supabase project:
 
 1. For a new database, run `supabase/schema.sql` to create tables, policies, and triggers.
 2. For an existing database with the base schema, run `supabase/migrations/20261203_personalized_roadmap.sql` to add roadmap comparisons, readiness scores, and saved task checklists.
-3. Optionally apply the seed files you need (see [Database Setup](#database-setup)).
+3. For an existing database, run `supabase/migrations/20261203_profile_projects.sql` to add project portfolios to learner profiles. New databases already include this column in `schema.sql`.
+4. Optionally apply the seed files you need (see [Database Setup](#database-setup)).
 
-Then enable the auth providers you want in **Authentication → Providers**:
-
-- **Email** — enabled by default.
-- **Google** — add your OAuth client ID and secret if you want one-click sign-in.
-- Add `http://localhost:5173/dashboard` and `http://localhost:5173/onboarding` as allowed redirect URLs. OAuth signup and email confirmation return new users to onboarding.
-
-The `handle_new_user` trigger creates a matching row in `profiles` whenever a user signs up.
+Enable Email under **Authentication → Sign In / Providers** and disable Google under **Authentication → Providers**. Create each fixed user in **Authentication → Users → Add user**, set their email and password, and confirm the email so they can sign in without a confirmation message. The `handle_new_user` trigger creates a matching profile row. Do not put user passwords or service-role credentials in source code.
 
 ### Step 5: Start the backend
 
@@ -364,7 +364,7 @@ The app serves API data from `src/api/mock.js` and persists mock state in `local
 
 | Table | Purpose |
 |-------|---------|
-| `profiles` | User profile, goal, XP, streak, hearts, league, and public slug |
+| `profiles` | User profile, project portfolio, goal, XP, streak, hearts, league, and public slug |
 | `skills`, `certifications` | User skill levels and credentials |
 | `quiz_questions`, `assessments`, `attempts` | Question bank, assessment sessions, and answers |
 | `roadmaps`, `roadmap_steps` | Generated career plans and milestones |
@@ -481,7 +481,7 @@ The backend centralizes all model access in `app/llm/`:
 - **RoadmapPlanner** — regenerates roadmaps from goals, skills, and gaps.
 - **Mentor** — records mentor conversations.
 
-The event bus emits events such as `goal_changed`, `assessment_completed`, `weak_skill`, and `roadmap_updated`. The `weak_skill` handler creates a targeted notification and logs the recommendation.
+The event bus emits events such as `goal_changed`, `assessment_completed`, `weak_skill`, and `roadmap_updated`. Completed assessments are recorded by the Assessor; weak-skill events create a focused lesson notification and agent-log entry.
 
 ---
 
@@ -557,7 +557,7 @@ pytest
 The suite lives in `tests/` and currently covers:
 
 - API health check
-- Protected-route authentication (missing/invalid JWT)
+- Protected-route authentication (missing/invalid JWT), CORS preflight, and ES256 JWT verification
 - Skill-match engine calculations
 - Agent logging safety
 - Resume text extraction
@@ -576,8 +576,11 @@ npm run build
 
 - **`401 Missing or invalid authorization header`** — sign in through the frontend so the API client can attach a Supabase token.
 - **No data in the app** — apply `supabase/schema.sql` and at least one seed file, or enable `USE_MOCK=true`.
+- **Projects are missing on an existing database** — apply `supabase/migrations/20261203_profile_projects.sql`.
 - **LLM calls fail** — verify `GEMINI_API_KEY`, or switch to `LLM_PROVIDER=ollama` and make sure Ollama is running.
 - **CORS errors** — add the frontend origin to `CORS_ORIGINS` and restart the backend.
+- **Dashboard shows `NetworkError` or cannot load data** — the API and frontend are separate processes. Start Uvicorn and Vite in separate terminals, check `http://localhost:8000/health`, and make sure `VITE_API_URL` points to that backend. If Vite selected a different port, add that exact frontend origin to `CORS_ORIGINS` and restart Uvicorn.
+- **Roadmap generation fails** — confirm the profile has a target role, the Supabase roadmap tables/migrations are applied, and the backend can reach Supabase. LLM failures should fall back to a gap-based plan; database or authentication failures still need their underlying configuration fixed.
 - **Supabase auth does not work** — confirm `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and add the frontend URL to the allowed redirect URLs in Supabase.
 - **Backend import errors** — run `uvicorn app.main:app` from the repository root so the `app` package is importable.
 

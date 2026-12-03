@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Bell, Target, Zap, Trophy, ArrowRight, Settings, TrendingUp, Star, Building2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { BookOpen, Bell, Target, Zap, Trophy, ArrowRight, Settings, TrendingUp, Star, Building2, CheckCircle2, AlertCircle, ClipboardCheck } from 'lucide-react';
 import { Button, Card, ProgressBar, Badge, XPCounter, HeartsBar, StreakFlame, LoadingState, EmptyState, useToast, usePrefersReducedMotion } from '../../design';
 import { useAuth } from '../../auth';
 import { api } from '../../api';
@@ -26,7 +26,7 @@ export function DashboardPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [profileData, gamData, roadData, notifData, skillsData, certificationData] = await Promise.all([
+        const results = await Promise.allSettled([
           api.getMe(),
           api.getGamification(),
           api.getRoadmap(),
@@ -34,6 +34,24 @@ export function DashboardPage() {
           api.getSkills(),
           api.getCertifications(),
         ]);
+        const [profileResult, gamificationResult, roadmapResult, notificationResult, skillsResult, certificationsResult] = results;
+        if (profileResult.status === 'rejected') {
+          throw new Error(`Profile: ${profileResult.reason?.message || 'failed to load'}`);
+        }
+        const profileData = profileResult.value;
+        const gamData = gamificationResult.status === 'fulfilled' ? gamificationResult.value : null;
+        const roadData = roadmapResult.status === 'fulfilled' ? roadmapResult.value : null;
+        const notifData = notificationResult.status === 'fulfilled' ? notificationResult.value : [];
+        const skillsData = skillsResult.status === 'fulfilled' ? skillsResult.value : [];
+        const certificationData = certificationsResult.status === 'fulfilled' ? certificationsResult.value : [];
+        const failedSections = [
+          ['gamification', gamificationResult],
+          ['roadmap', roadmapResult],
+          ['notifications', notificationResult],
+          ['skills', skillsResult],
+          ['certifications', certificationsResult],
+        ].filter(([, result]) => result.status === 'rejected');
+
         setProfile(profileData);
         setGamification(gamData);
         const savedRoadmap = roadData?.roadmap ?? roadData;
@@ -41,6 +59,10 @@ export function DashboardPage() {
         setNotifications((notifData || []).slice(0, 3));
         setSkills(skillsData || []);
         setCertifications(certificationData || []);
+        if (failedSections.length) {
+          const details = failedSections.map(([section, result]) => `${section}: ${result.reason?.message || 'unavailable'}`).join('; ');
+          toast.error(`Dashboard loaded with limited data. ${details}`);
+        }
         if (profileData?.goal_role) {
           try {
             const matchData = await api.getMatch({
@@ -93,7 +115,7 @@ export function DashboardPage() {
           }
         }
       } catch (error) {
-        toast.error('Failed to load dashboard');
+        toast.error(error?.message || 'Failed to load dashboard');
       } finally {
         setLoading(false);
       }
@@ -103,7 +125,7 @@ export function DashboardPage() {
 
   if (loading) return <LoadingState />;
 
-  const dailyGoalPercent = gamification?.daily_goal_progress || 0;
+  const dailyGoalPercent = gamification?.daily_goal_percent || 0;
   const circumference = 2 * Math.PI * 45;
   const strokeDashoffset = circumference - (dailyGoalPercent / 100) * circumference;
   const readinessPercent = Math.min(100, Math.max(0, match?.percent || 0));
@@ -134,6 +156,7 @@ export function DashboardPage() {
 
   const quickActions = [
     { icon: BookOpen, label: 'Continue Learning', path: '/learn', bg: 'bg-emerald-600' },
+    { icon: ClipboardCheck, label: 'Reassess a skill', path: '/assessment', bg: 'bg-amber-600' },
     { icon: Target, label: 'View Roadmap', path: '/roadmap', bg: 'bg-zinc-700' },
     { icon: Trophy, label: 'My Profile', path: '/profile', bg: 'bg-zinc-700' },
     { icon: Zap, label: 'Job Match', path: '/match', bg: 'bg-zinc-700' },
@@ -156,9 +179,9 @@ export function DashboardPage() {
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{today}</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/settings')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>
             <Settings className="h-4 w-4" />
-            Settings
+            Profile settings
           </Button>
         </div>
 
@@ -315,11 +338,6 @@ export function DashboardPage() {
                 <EmptyState message="No new notifications" icon={Bell} compact />
               )}
             </div>
-            {notifications.length > 0 && (
-              <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={() => navigate('/notifications')}>
-                View all
-              </Button>
-            )}
           </Card>
         </div>
 

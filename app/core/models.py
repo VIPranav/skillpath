@@ -10,6 +10,7 @@ class ProfileBase(BaseModel):
     avatar_url: Optional[str] = None
     bio: Optional[str] = None
     slug: Optional[str] = Field(None, max_length=100)
+    projects: Optional[List[Dict[str, Any]]] = None
 
 
 class ProfileResponse(ProfileBase):
@@ -214,5 +215,12 @@ class PublicProfileResponse(BaseModel):
     league: str = "bronze"
     badge_count: int = 0
     skill_count: int = 0
+    projects: List[Dict[str, Any]] = Field(default_factory=list)
+    skills: List[Dict[str, Any]] = Field(default_factory=list)
+    certifications: List[Dict[str, Any]] = Field(default_factory=list)
+    badges: List[Dict[str, Any]] = Field(default_factory=list)
+    streak: int = 0
+    slug: Optional[str] = None
+    created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

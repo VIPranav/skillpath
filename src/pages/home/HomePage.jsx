@@ -87,7 +87,7 @@ export function HomePage() {
           transition: { duration: 0.45, delay, ease: 'easeOut' },
         };
 
-  const primaryTarget = isAuthenticated ? '/dashboard' : '/signup';
+  const primaryTarget = isAuthenticated ? '/dashboard' : '/login';
 
   return (
     <div className="min-h-screen bg-[#faf9f7] text-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
@@ -133,8 +133,8 @@ export function HomePage() {
                 <Button variant="ghost" size="sm" onClick={() => navigate('/login')} className="hidden sm:inline-flex">
                   Log in
                 </Button>
-                <Button size="sm" onClick={() => navigate('/signup')}>
-                  Get started
+                <Button size="sm" onClick={() => navigate('/login')}>
+                  Sign in
                 </Button>
               </>
             )}
@@ -163,7 +163,7 @@ export function HomePage() {
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button size="lg" onClick={() => navigate(primaryTarget)}>
-                  {isAuthenticated ? 'Continue your plan' : 'Create your plan'}
+                  {isAuthenticated ? 'Continue your plan' : 'Sign in to continue'}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
                 <Button variant="outline" size="lg" onClick={() => navigate('/catalog')}>

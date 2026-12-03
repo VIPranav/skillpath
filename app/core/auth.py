@@ -80,10 +80,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         token = auth_header.removeprefix("Bearer ").strip()
 
-        if not settings.SUPABASE_JWT_SECRET:
+        if not settings.SUPABASE_JWT_SECRET and not JWKS_CLIENT:
             return Response(
                 status_code=503,
-                content='{"detail":"SUPABASE_JWT_SECRET is not configured"}',
+                content='{"detail":"No Supabase JWT verification key is configured"}',
                 media_type="application/json",
             )
 

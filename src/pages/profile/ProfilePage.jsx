@@ -13,6 +13,7 @@ export function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [skills, setSkills] = useState([]);
   const [certifications, setCertifications] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [gamification, setGamification] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -22,6 +23,8 @@ export function ProfilePage() {
   const [newCert, setNewCert] = useState({ name: '', issuer: '', date: '', url: '' });
   const [showAddSkill, setShowAddSkill] = useState(false);
   const [showAddCert, setShowAddCert] = useState(false);
+  const [showAddProject, setShowAddProject] = useState(false);
+  const [newProject, setNewProject] = useState({ name: '', description: '', url: '' });
 
   useEffect(() => {
     fetchData();
@@ -36,17 +39,47 @@ export function ProfilePage() {
         api.getGamification()
       ]);
       setProfile(profileData);
+      setProjects(Array.isArray(profileData?.projects) ? profileData.projects : []);
       setSkills(skillsData);
       setCertifications(certsData);
       setGamification(gamData);
       setEditForm({
-        name: profileData?.name || '',
+        display_name: profileData?.display_name || profileData?.name || '',
         bio: profileData?.bio || ''
       });
     } catch (error) {
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddProject = async () => {
+    if (!newProject.name.trim()) return;
+    const updated = [...projects, {
+      name: newProject.name.trim(),
+      description: newProject.description.trim(),
+      url: newProject.url.trim(),
+    }];
+    try {
+      await api.updateProfile({ projects: updated });
+      setProjects(updated);
+      setNewProject({ name: '', description: '', url: '' });
+      setShowAddProject(false);
+      toast.success('Project added to your profile.');
+    } catch {
+      toast.error('Could not save this project.');
+    }
+  };
+
+  const handleRemoveProject = async (index) => {
+    const updated = projects.filter((_, projectIndex) => projectIndex !== index);
+    try {
+      await api.updateProfile({ projects: updated });
+      setProjects(updated);
+      toast.success('Project removed.');
+    } catch {
+      toast.error('Could not update your projects.');
     }
   };
 
@@ -68,7 +101,7 @@ export function ProfilePage() {
   const handleAddSkill = async () => {
     if (!newSkill.trim()) return;
     try {
-      const skill = await api.addSkill(newSkill.trim());
+      const skill = await api.addSkill({ name: newSkill.trim(), level: 0, source: 'manual' });
       setSkills(prev => [...prev, skill]);
       setNewSkill('');
       setShowAddSkill(false);
@@ -99,7 +132,7 @@ export function ProfilePage() {
   const handleShare = async () => {
     const slug = profile?.slug || user?.slug;
     if (slug) {
-      const url = `${window.location.origin}/profile/${slug}`;
+      const url = `${window.location.origin}/u/${slug}`;
       await navigator.clipboard.writeText(url);
       toast.success('Profile link copied!');
     }
@@ -114,7 +147,7 @@ export function ProfilePage() {
           <div className="flex flex-col gap-6 md:flex-row md:items-start">
             <div className="relative group">
               <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-zinc-900 text-3xl font-semibold text-zinc-100 md:h-32 md:w-32 md:text-4xl">
-                {profile?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || '?'}
+                {(profile?.display_name || profile?.name || user?.name)?.charAt(0)?.toUpperCase() || '?'}
               </div>
               <button className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 bg-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:border-zinc-800 dark:bg-zinc-900">
                 <Camera className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
@@ -125,7 +158,7 @@ export function ProfilePage() {
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
                   <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 md:text-3xl">
-                    {profile?.name || user?.name || 'Your Name'}
+                    {profile?.display_name || profile?.name || user?.name || 'Your Name'}
                   </h1>
                   {profile?.slug && (
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -149,8 +182,8 @@ export function ProfilePage() {
                 <div className="mt-4 space-y-3">
                   <input
                     type="text"
-                    value={editForm.name}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                    value={editForm.display_name}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, display_name: e.target.value }))}
                     placeholder="Your name"
                     className="w-full px-4 py-2 rounded-xl border-2 border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white focus:border-zinc-500 outline-none"
                   />
@@ -192,11 +225,42 @@ export function ProfilePage() {
           <Card className="p-4 text-center">
             <Target className="mx-auto mt-1 h-8 w-8 text-emerald-600" />
             <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              {gamification?.daily_goal_progress || 0}%
+              {gamification?.daily_goal_percent || 0}%
             </p>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">Daily Goal</p>
           </Card>
         </div>
+
+        <Card className="p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Projects</h2>
+            <Button variant="outline" size="sm" onClick={() => setShowAddProject((shown) => !shown)}>
+              <Plus className="mr-1 h-4 w-4" /> Add Project
+            </Button>
+          </div>
+          {showAddProject && (
+            <div className="mb-4 grid gap-3 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
+              <input value={newProject.name} onChange={(event) => setNewProject((project) => ({ ...project, name: event.target.value }))} placeholder="Project name" className="field" />
+              <textarea value={newProject.description} onChange={(event) => setNewProject((project) => ({ ...project, description: event.target.value }))} placeholder="What did you build and what skills did you use?" rows={2} className="field resize-y" />
+              <input type="url" value={newProject.url} onChange={(event) => setNewProject((project) => ({ ...project, url: event.target.value }))} placeholder="Project link (optional)" className="field" />
+              <div><Button size="sm" disabled={!newProject.name.trim()} onClick={handleAddProject}>Save Project</Button></div>
+            </div>
+          )}
+          {projects.length ? (
+            <div className="space-y-3">
+              {projects.map((project, index) => (
+                <div key={`${project.name}-${index}`} className="flex items-start gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-zinc-900 dark:text-zinc-50">{project.name}</p>
+                    {project.description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{project.description}</p>}
+                    {project.url && <a href={project.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-emerald-700 underline dark:text-emerald-400">View project</a>}
+                  </div>
+                  <button type="button" onClick={() => handleRemoveProject(index)} className="text-sm text-zinc-500 hover:text-rose-600">Remove</button>
+                </div>
+              ))}
+            </div>
+          ) : <EmptyState message="Add a project to show how you apply your skills." compact />}
+        </Card>
 
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">

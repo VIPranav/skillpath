@@ -99,7 +99,7 @@ export function RoadmapPage() {
       fetchRoadmap();
       toast.success('Roadmap regenerated successfully!');
     } catch (err) {
-      toast.error('Failed to regenerate roadmap');
+      toast.error(err?.message || 'Failed to regenerate roadmap');
     } finally {
       setRegenerating(false);
     }

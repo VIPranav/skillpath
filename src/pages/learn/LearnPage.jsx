@@ -9,6 +9,7 @@ import {
   Zap,
   Trophy,
   ArrowLeft,
+  Target,
 } from 'lucide-react';
 import {
   Button,
@@ -33,7 +34,7 @@ import { MatchPairsGame } from '../../components/games/MatchPairsGame';
 import { FillBlankGame } from '../../components/games/FillBlankGame';
 import { OrderStepsGame } from '../../components/games/OrderStepsGame';
 
-const PHASES = { loading: 'loading', playing: 'playing', feedback: 'feedback', complete: 'complete' };
+const PHASES = { loading: 'loading', playing: 'playing', feedback: 'feedback', complete: 'complete', error: 'error' };
 
 export function LearnPage() {
   const navigate = useNavigate();
@@ -57,36 +58,30 @@ export function LearnPage() {
   const currentQuestion = lesson?.questions?.[currentIndex];
   const totalQuestions = lesson?.questions?.length || 0;
   const progress = totalQuestions > 0 ? (currentIndex / totalQuestions) * 100 : 0;
-  const hasAnswer = answer !== '' && answer !== null && answer !== undefined;
-  if (Array.isArray(answer) && answer.length === 0) {
-    // For order_steps, empty array means no answer
-  }
+  const hasAnswer = Array.isArray(answer)
+    ? answer.length > 0
+    : answer && typeof answer === 'object'
+      ? Object.keys(answer).length > 0
+      : answer !== '' && answer !== null && answer !== undefined;
 
   useEffect(() => {
     loadLesson();
   }, [skill]);
 
-  useEffect(() => {
-    if (phase !== PHASES.playing) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (phase === PHASES.playing && hasAnswer) {
-          handleCheck();
-        } else if (phase === PHASES.feedback) {
-          handleContinue();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, hasAnswer, currentQuestion]);
-
   const loadLesson = async () => {
     try {
       setError(null);
       setPhase(PHASES.loading);
+      setCurrentIndex(0);
+      setResults([]);
+      setHearts(5);
+      setCompletionData(null);
+      setSubmitting(false);
+      resetQuestion();
       const data = await api.getNextLesson(skill);
+      if (!data?.questions?.length) {
+        throw new Error(data?.reasoning || 'No practice activities are available for this skill yet.');
+      }
       setLesson(data);
       setPhase(PHASES.playing);
       resetQuestion();
@@ -121,6 +116,8 @@ export function LearnPage() {
       const arr = answer || [];
       const correctArr = correctAns || [];
       isCorrect = arr.length === correctArr.length && arr.every((item, idx) => item === correctArr[idx]);
+    } else if (currentQuestion.type === 'exercise') {
+      isCorrect = answer === 'completed';
     }
 
     const feedbackData = {
@@ -152,22 +149,13 @@ export function LearnPage() {
     setPhase(PHASES.feedback);
   }, [answer, phase, currentQuestion, hasAnswer]);
 
-  const handleContinue = useCallback(() => {
-    if (currentIndex + 1 >= totalQuestions) {
-      handleSubmitLesson();
-      return;
-    }
-    setCurrentIndex((prev) => prev + 1);
-    resetQuestion();
-    setPhase(PHASES.playing);
-  }, [currentIndex, totalQuestions]);
-
-  const handleSubmitLesson = async () => {
+  const handleSubmitLesson = useCallback(async () => {
+    if (submitting) return;
     try {
       setSubmitting(true);
       const data = await api.submitGame({
         game_type: 'lesson',
-        skill,
+        skill: skill || lesson?.skill || lesson?.skill_name || 'General',
         results: results.map((r) => ({
           question_id: r.question_id,
           answer: r.answer,
@@ -178,19 +166,34 @@ export function LearnPage() {
       setPhase(PHASES.complete);
       sound.complete?.() || sound.click();
     } catch (err) {
-      toast?.error('Failed to submit results');
-      setPhase(PHASES.complete);
-      setCompletionData({
-        xp_gained: lesson?.xp_reward || 10,
-        hearts: hearts,
-        streak: 1,
-        total_xp: 0,
-        new_badges: [],
-      });
+      toast?.error(err?.message || 'Failed to submit results. You can retry.');
+      setPhase(PHASES.feedback);
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [lesson, results, skill, submitting, toast]);
+
+  const handleContinue = useCallback(() => {
+    if (currentIndex + 1 >= totalQuestions) {
+      handleSubmitLesson();
+      return;
+    }
+    setCurrentIndex((prev) => prev + 1);
+    resetQuestion();
+    setPhase(PHASES.playing);
+  }, [currentIndex, totalQuestions, handleSubmitLesson]);
+
+  useEffect(() => {
+    if (phase !== PHASES.playing && phase !== PHASES.feedback) return;
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (phase === PHASES.playing && hasAnswer) handleCheck();
+      else if (phase === PHASES.feedback) handleContinue();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [phase, hasAnswer, handleCheck, handleContinue]);
 
   const renderGame = () => {
     if (!currentQuestion) return null;
@@ -212,6 +215,23 @@ export function LearnPage() {
         return <FillBlankGame {...commonProps} />;
       case 'order_steps':
         return <OrderStepsGame {...commonProps} />;
+      case 'exercise':
+        return (
+          <div className="space-y-4">
+            <p className="text-base font-medium leading-7 text-zinc-800 dark:text-zinc-100">{currentQuestion.prompt}</p>
+            {currentQuestion.hint && (
+              <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">Hint: {currentQuestion.hint}</p>
+            )}
+            <Button
+              variant={answer === 'completed' ? 'secondary' : 'outline'}
+              onClick={() => setAnswer(answer === 'completed' ? '' : 'completed')}
+              disabled={phase !== PHASES.playing}
+            >
+              {answer === 'completed' ? <Check className="h-4 w-4" /> : <Target className="h-4 w-4" />}
+              {answer === 'completed' ? 'Exercise completed' : 'Mark exercise complete'}
+            </Button>
+          </div>
+        );
       default:
         return (
           <div className="text-center py-8">
@@ -453,6 +473,7 @@ export function LearnPage() {
                 <Button
                   fullWidth
                   size="lg"
+                  loading={submitting}
                   variant={feedback?.isCorrect ? 'primary' : 'secondary'}
                   onClick={handleContinue}
                 >

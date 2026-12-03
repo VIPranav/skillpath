@@ -30,6 +30,7 @@ CREATE TABLE profiles (
     league VARCHAR(20) DEFAULT 'bronze' CHECK (league IN ('bronze', 'silver', 'gold', 'platinum', 'diamond')),
     slug VARCHAR(100) UNIQUE,
     bio TEXT,
+    projects JSONB NOT NULL DEFAULT '[]'::jsonb,
     last_login_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()

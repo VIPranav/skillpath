@@ -6,10 +6,10 @@ import { AppShell, MentorProvider } from './layout';
 // Agent 2: Entry and Discovery
 import { HomePage } from './pages/home/HomePage';
 import { LoginPage } from './pages/auth/LoginPage';
-import { SignupPage } from './pages/auth/SignupPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { OnboardingPage } from './pages/onboarding/OnboardingPage';
 import { CatalogPage } from './pages/catalog/CatalogPage';
+import { AssessmentPage } from './pages/assessment/AssessmentPage';
 
 // Agent 3: Dashboard, Insights & Mentor
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -36,7 +36,7 @@ export default function App() {
                 {/* Public Entry & Auth Routes */}
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/signup" element={<Navigate to="/login" replace />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/u/:slug" element={<PublicProfilePage />} />
                 <Route path="/public/profile/:slug" element={<PublicProfilePage />} />
@@ -60,6 +60,7 @@ export default function App() {
                   }
                 >
                   <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/assessment" element={<AssessmentPage />} />
                   <Route path="/catalog" element={<CatalogPage />} />
                   <Route path="/roadmap" element={<RoadmapPage />} />
                   <Route path="/match" element={<MatchPage />} />
