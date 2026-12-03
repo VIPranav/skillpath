@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🚀 PathUp
 
 **Gamified Career Guidance & Learning Platform**
@@ -395,3 +396,6 @@ SOFTWARE.
 <p align="center">
   Built with ❤️ for the next generation of learners
 </p>
+=======
+# skillpath
+>>>>>>> 154cd46ede9a8822489f2e556f1b700584c59cdc
