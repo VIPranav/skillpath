@@ -10,23 +10,23 @@ INSERT INTO badges (name, description, icon, category, condition_type, condition
 ('Legend', 'Maintain a 365-day streak', '👑', 'streak', 'streak_days', '{"days": 365}'),
 
 -- XP Badges
-('Getting Started', 'Earn your first 100 XP', '🌱', 'xp_threshold', '{"threshold": 100}'),
-('Rising Star', 'Reach 500 XP', '⭐', 'xp_threshold', '{"threshold": 500}'),
-('High Achiever', 'Reach 2000 XP', '🏆', 'xp_threshold', '{"threshold": 2000}'),
-('Expert Level', 'Reach 5000 XP', '💎', 'xp_threshold', '{"threshold": 5000}'),
-('PathUp Master', 'Reach 10000 XP', '🌟', 'xp_threshold', '{"threshold": 10000}'),
+('Getting Started', 'Earn your first 100 XP', '🌱', 'xp', 'xp_threshold', '{"threshold": 100}'),
+('Rising Star', 'Reach 500 XP', '⭐', 'xp', 'xp_threshold', '{"threshold": 500}'),
+('High Achiever', 'Reach 2000 XP', '🏆', 'xp', 'xp_threshold', '{"threshold": 2000}'),
+('Expert Level', 'Reach 5000 XP', '💎', 'xp', 'xp_threshold', '{"threshold": 5000}'),
+('PathUp Master', 'Reach 10000 XP', '🌟', 'xp', 'xp_threshold', '{"threshold": 10000}'),
 
 -- Assessment Badges
-('Quiz Novice', 'Complete your first assessment', '📝', 'assessments_completed', '{"count": 1}'),
-('Quiz Regular', 'Complete 5 assessments', '📊', 'assessments_completed', '{"count": 5}'),
-('Quiz Champion', 'Complete 25 assessments', '🏅', 'assessments_completed', '{"count": 25}'),
-('Knowledge Seeker', 'Complete 100 assessments', '🎓', 'assessments_completed', '{"count": 100}'),
+('Quiz Novice', 'Complete your first assessment', '📝', 'assessment', 'assessments_completed', '{"count": 1}'),
+('Quiz Regular', 'Complete 5 assessments', '📊', 'assessment', 'assessments_completed', '{"count": 5}'),
+('Quiz Champion', 'Complete 25 assessments', '🏅', 'assessment', 'assessments_completed', '{"count": 25}'),
+('Knowledge Seeker', 'Complete 100 assessments', '🎓', 'assessment', 'assessments_completed', '{"count": 100}'),
 
 -- Learning Badges
-('Skill Starter', 'Master your first skill (level 80+)', '🎯', 'skills_mastered', '{"count": 1}'),
-('Multi-Skilled', 'Master 5 skills', '🔧', 'skills_mastered', '{"count": 5}'),
-('Polyglot', 'Master 15 skills', '🌐', 'skills_mastered', '{"count": 15}'),
-('Renaissance Person', 'Master 30 skills', '🎨', 'skills_mastered', '{"count": 30}'),
+('Skill Starter', 'Master your first skill (level 80+)', '🎯', 'learning', 'skills_mastered', '{"count": 1}'),
+('Multi-Skilled', 'Master 5 skills', '🔧', 'learning', 'skills_mastered', '{"count": 5}'),
+('Polyglot', 'Master 15 skills', '🌐', 'learning', 'skills_mastered', '{"count": 15}'),
+('Renaissance Person', 'Master 30 skills', '🎨', 'learning', 'skills_mastered', '{"count": 30}'),
 
 -- Special Badges
 ('Perfectionist', 'Get a perfect score on an assessment', '💯', 'special', 'custom', '{"event": "perfect_score"}'),

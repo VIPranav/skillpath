@@ -12,7 +12,7 @@ QUIZ_QUESTIONS_PROMPT = """Generate {count} quiz questions about "{topic}" at di
 Return JSON array: [{{"question_text", "question_type": "multiple_choice|short_answer", "options": [], "correct_answer", "explanation", "skill_tag"}}]"""
 
 LESSON_PROMPT = """Generate a lesson for skill "{skill_name}" at difficulty level {difficulty}.
-Return JSON: {{{{"title", "content": "markdown lesson text", "practice_items": ["exercise 1", "exercise 2"]}}}}"""
+Return JSON: {{"title": "lesson title", "content": "markdown lesson text", "practice_items": ["exercise 1", "exercise 2"]}}"""
 
 ROADMAP_PROMPT = """Create a personalized learning roadmap for a user targeting the role "{goal_role}" at "{goal_company}".
 Current skills and levels: {current_skills}
@@ -20,8 +20,17 @@ Current certifications: {certifications}
 Target skills: {target_skills}
 Target certifications: {target_certifications}
 Priority gaps from the role and company match: {match_gaps}
-Return JSON array of steps. Each step must have: title, description, skill_name, estimated_hours (number), order_index (number), and tasks (array of 2-4 concise actionable checklist strings).
-Address the highest-priority skill and certification gaps first. Use company context where relevant, include practical portfolio or interview tasks, and do not assign tasks for skills or certifications the user already has. Order logically from foundational to advanced. Max 12 steps."""
+Return JSON array of steps. Each step must have:
+- title, description, skill_name, estimated_hours (number), order_index (number)
+- tasks: array of 2-4 objects, each with:
+  - title (concise actionable checklist item)
+  - xp (integer, 10-50 based on effort)
+  - estimated_minutes (integer)
+  - type ("learn" | "practice" | "project")
+  - resource_url (reputable learning URL, or "" if not applicable)
+  - resource_title (short source name, or "")
+
+Address highest-priority skill and certification gaps first. Use company context where relevant. Include at least one project task for major skill gaps. Do not assign tasks for skills/certifications the user already has. Order logically from foundational to advanced. Max 12 steps."""
 
 INTERVIEW_QUESTIONS_PROMPT = """Generate {count} interview questions for a "{role}" position.
 Mix of: behavioral (40%), technical (35%), situational (15%), cultural fit (10%).
@@ -30,7 +39,7 @@ Return JSON array: [{{"id": number, "question", "category", "sample_good_answer"
 INTERVIEW_SCORING_PROMPT = """Score these interview answers for a {role} position.
 Questions and answers:
 {qa_pairs}
-Return JSON: {{"overall_score": 0-100, "overall_feedback": "2-3 sentences", "answer_scores": [{{"score": 0-100, "feedback": "1-2 sentences"}}]}}}
+Return JSON: {{"overall_score": 0-100, "overall_feedback": "2-3 sentences", "answer_scores": [{{"score": 0-100, "feedback": "1-2 sentences"}}]}}
 """
 
 MENTOR_SYSTEM_PROMPT = """You are SkillPath Mentor, an AI career guide for {user_name}.

@@ -35,9 +35,9 @@ const NAV_ITEMS = [
   { to: '/roadmap', label: 'Roadmap', icon: Map },
   { to: '/learn', label: 'Learn', icon: Gamepad2 },
   { to: '/catalog', label: 'Catalog', icon: Compass },
-  { to: '/match', label: 'Job match', icon: Briefcase },
+  { to: '/match', label: 'Career Match', icon: Briefcase },
   { to: '/interview', label: 'Interview', icon: Mic },
-  { to: '/agent-log', label: 'Agent log', icon: Bot },
+  { to: '/agent-log', label: 'AI Agents', icon: Bot },
   { to: '/profile', label: 'Profile', icon: User },
 ];
 

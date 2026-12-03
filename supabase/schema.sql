@@ -1,11 +1,37 @@
 -- PathUp Database Schema
 -- Complete schema with RLS policies
+--
+-- This schema is applied to Neon Postgres. The application connects with the
+-- database owner role via psycopg, so RLS is not used for request scoping
+-- (the FastAPI layer scopes every query by user_id). The `auth` helpers below
+-- keep the ported Supabase policies valid.
+
+-- Neon compatibility helpers for Supabase-style RLS policies
+CREATE SCHEMA IF NOT EXISTS auth;
+
+CREATE OR REPLACE FUNCTION auth.jwt()
+RETURNS JSONB AS $$
+    SELECT COALESCE(
+        NULLIF(current_setting('request.jwt.claims', true), '')::jsonb,
+        '{}'::jsonb
+    );
+$$ LANGUAGE sql STABLE;
+
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS UUID AS $$
+    SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
+$$ LANGUAGE sql STABLE;
+
+CREATE OR REPLACE FUNCTION auth.role()
+RETURNS TEXT AS $$
+    SELECT COALESCE(auth.jwt() ->> 'role', current_user);
+$$ LANGUAGE sql STABLE;
 
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Enums
-CREATE TYPE question_type AS ENUM ('multiple_choice', 'true_false', 'fill_blank', 'code');
+CREATE TYPE question_type AS ENUM ('multiple_choice', 'true_false', 'fill_blank', 'match_pairs', 'order_steps', 'code');
 CREATE TYPE assessment_status AS ENUM ('in_progress', 'completed', 'abandoned');
 CREATE TYPE roadmap_status AS ENUM ('draft', 'active', 'completed', 'archived');
 CREATE TYPE step_status AS ENUM ('not_started', 'in_progress', 'completed', 'skipped');
@@ -245,6 +271,7 @@ CREATE TABLE lessons (
 -- LLM Usage tracking table
 CREATE TABLE llm_usage (
     id SERIAL PRIMARY KEY,
+    user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
     feature VARCHAR(50) NOT NULL,
     provider VARCHAR(50) NOT NULL,
     model VARCHAR(100) NOT NULL,
@@ -254,6 +281,13 @@ CREATE TABLE llm_usage (
     success BOOLEAN DEFAULT TRUE,
     error_message TEXT,
     cached BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- LLM response cache (Supabase-backed, used by app/llm/cache.py)
+CREATE TABLE llm_cache (
+    cache_key TEXT PRIMARY KEY,
+    cached_data TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -295,6 +329,8 @@ CREATE INDEX idx_chat_messages_session_id ON chat_messages(session_id);
 CREATE INDEX idx_quiz_questions_topic ON quiz_questions(topic);
 CREATE INDEX idx_lessons_skill_name ON lessons(skill_name);
 CREATE INDEX idx_llm_usage_feature ON llm_usage(feature);
+CREATE INDEX idx_llm_usage_user_id ON llm_usage(user_id);
+CREATE INDEX idx_llm_cache_created_at ON llm_cache(created_at);
 CREATE INDEX idx_agent_logs_user_id ON agent_logs(user_id);
 
 -- RLS Policies
@@ -313,6 +349,8 @@ ALTER TABLE interview_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_summaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agent_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE llm_usage ENABLE ROW LEVEL SECURITY;
+ALTER TABLE llm_cache ENABLE ROW LEVEL SECURITY;
 
 -- Profiles RLS
 CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
@@ -421,6 +459,9 @@ CREATE POLICY "Service role can manage job cache" ON job_requirements_cache FOR 
 
 -- LLM usage: service only
 CREATE POLICY "Service role can manage llm usage" ON llm_usage FOR ALL USING (auth.role() = 'service_role');
+
+-- LLM cache: service only
+CREATE POLICY "Service role can manage llm cache" ON llm_cache FOR ALL USING (auth.role() = 'service_role');
 
 -- Functions
 

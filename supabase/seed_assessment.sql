@@ -12,7 +12,7 @@ INSERT INTO quiz_questions (topic, difficulty, question_type, question_text, opt
 ('Python Basics', 1, 'multiple_choice', 
  'What is the output of: print(type(3.14))?',
  '["<class ''float''>", "<class ''int''>", "<class ''double''>", "<class ''decimal''>"]',
- '<class ''float'''>',
+ '<class ''float''>',
  'In Python, numbers with decimal points are of type float (floating-point number).',
  'Python'),
 

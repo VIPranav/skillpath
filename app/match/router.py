@@ -36,7 +36,20 @@ async def calculate_match(
     sources = job_reqs.get("_sources", [])
     
     await _enrich_missing_with_lessons(result["missing"])
-    
+
+    # Persist the latest match so mentor context can surface current gaps.
+    try:
+        supabase.table("match_scores").insert({
+            "user_id": user_id,
+            "match_percentage": result["percent"],
+            "missing_skills": [item.get("skill") for item in result["missing"] if item.get("skill")],
+            "matched_skills": [item.get("skill") for item in result["matched"] if item.get("skill")],
+            "role": role,
+            "company": company,
+        }).execute()
+    except Exception as error:
+        logger.warning("Could not persist match score: %s", error)
+
     await agent.log(
         action="match_calculated",
         details={
@@ -89,11 +102,15 @@ async def _get_job_requirements(company: Optional[str], role: str) -> dict:
         except Exception as e:
             logger.warning(f"Failed to fetch cached job requirements: {e}")
         
-        raise HTTPException(
-            status_code=404,
-            detail=f"No cached job requirements found for {company} - {role}. "
-                   f"Please call POST /api/jobs/research first.",
-        )
+        # No cached research yet: still return a useful comparison using the
+        # role's generic requirements instead of blocking the whole feature.
+        logger.info("No cached requirements for %s - %s; using generic role data", company, role)
+        fallback = _get_generic_requirements(role)
+        fallback["_sources"] = [
+            {"url": "", "title": f"Generic {role} requirements (company research not run yet)"}
+        ]
+        fallback["_degraded"] = True
+        return fallback
     
     return _get_generic_requirements(role)
 
@@ -130,6 +147,27 @@ def _get_generic_requirements(role: str) -> dict:
     role_lower = role.lower()
     
     generic_reqs = {
+        "full stack developer": {
+            "required_skills": ["Python", "SQL", "HTML", "JavaScript", "React", "Node.js"],
+            "preferred_skills": ["Git", "REST APIs", "TypeScript", "Testing"],
+            "certifications": [],
+            "_sources": [{"url": "", "title": "Generic Full Stack Developer Requirements"}],
+            "_degraded": True,
+        },
+        "fullstack developer": {
+            "required_skills": ["Python", "SQL", "HTML", "JavaScript", "React", "Node.js"],
+            "preferred_skills": ["Git", "REST APIs", "TypeScript", "Testing"],
+            "certifications": [],
+            "_sources": [{"url": "", "title": "Generic Full Stack Developer Requirements"}],
+            "_degraded": True,
+        },
+        "frontend developer": {
+            "required_skills": ["HTML", "CSS", "JavaScript", "React", "TypeScript"],
+            "preferred_skills": ["Next.js", "Testing", "Accessibility", "Git"],
+            "certifications": [],
+            "_sources": [{"url": "", "title": "Generic Frontend Developer Requirements"}],
+            "_degraded": True,
+        },
         "software engineer": {
             "required_skills": ["Python", "Java", "Data Structures", "Algorithms", "Git"],
             "preferred_skills": ["Docker", "AWS", "CI/CD", "Agile"],

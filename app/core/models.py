@@ -77,6 +77,7 @@ class AssessmentStart(BaseModel):
 
 
 class AnswerSubmit(BaseModel):
+    assessment_id: Optional[str] = None
     question_id: int
     user_answer: str
     time_taken_seconds: Optional[int] = Field(None, ge=0)

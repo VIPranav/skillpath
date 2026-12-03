@@ -5,6 +5,7 @@ from typing import Any, Optional, Tuple
 
 from app.core.database import supabase
 from app.llm.client import llm_client
+from app.assessment.fallback_questions import get_fallback_questions
 
 logger = logging.getLogger(__name__)
 
@@ -48,27 +49,66 @@ class AssessmentEngine:
 
         logger.info(f"Generating {count} new questions for {topic} at difficulty {difficulty}")
         generated = await self.llm.generate_questions(topic, difficulty, count)
+        if not isinstance(generated, list):
+            generated = []
+        generated = [q for q in generated if isinstance(q, dict)]
 
-        if generated:
-            for q in generated:
+        if not generated:
+            logger.info(f"LLM unavailable; using built-in questions for {topic}")
+            generated = get_fallback_questions(topic, difficulty, count)
+
+        stored_questions = []
+        seen_questions = set()
+        supported_types = {"multiple_choice", "true_false", "fill_blank", "code"}
+
+        for question in generated:
+            question_text = str(question.get("question_text") or "").strip()
+            if not question_text or question_text in seen_questions:
+                continue
+            seen_questions.add(question_text)
+
+            question_type = question.get("question_type") or "multiple_choice"
+            # The base schema only knows these enum values. Skip richer types
+            # so one bad LLM question cannot abort the whole assessment.
+            if question_type not in supported_types:
+                continue
+
+            try:
+                question_data = {
+                    "topic": topic,
+                    "difficulty": difficulty,
+                    "question_type": question_type,
+                    "question_text": question_text,
+                    "options": json.dumps(question.get("options")) if question.get("options") else None,
+                    "correct_answer": question.get("correct_answer", ""),
+                    "explanation": question.get("explanation", ""),
+                    "skill_tag": question.get("skill_tag", ""),
+                }
+                insert_resp = supabase.table("quiz_questions").insert(question_data).execute()
+                if insert_resp.data:
+                    stored_questions.append(insert_resp.data[0])
+            except Exception as e:
+                logger.warning(f"Failed to cache question: {e}")
+
+        if len(stored_questions) < count:
+            for question in get_fallback_questions(topic, difficulty, count):
+                question_text = question["question_text"]
+                if question_text in seen_questions:
+                    continue
+                seen_questions.add(question_text)
                 try:
-                    question_data = {
+                    insert_resp = supabase.table("quiz_questions").insert({
                         "topic": topic,
                         "difficulty": difficulty,
-                        "question_type": q.get("question_type", "multiple_choice"),
-                        "question_text": q.get("question_text", ""),
-                        "options": json.dumps(q.get("options")) if q.get("options") else None,
-                        "correct_answer": q.get("correct_answer", ""),
-                        "explanation": q.get("explanation", ""),
-                        "skill_tag": q.get("skill_tag", ""),
-                    }
-                    supabase.table("quiz_questions").insert(question_data).execute()
+                        **question,
+                    }).execute()
+                    if insert_resp.data:
+                        stored_questions.append(insert_resp.data[0])
                 except Exception as e:
-                    logger.warning(f"Failed to cache question: {e}")
+                    logger.warning(f"Failed to cache fallback question: {e}")
 
-            return generated
+        return stored_questions[:count]
 
-        return []
 
     def score_question(
         self, question: dict, user_answer: str
@@ -320,18 +360,19 @@ class AssessmentEngine:
                 .select("*")
                 .eq("user_id", user_id)
                 .eq("name", skill_name)
-                .single()
+                .limit(1)
                 .execute()
             )
 
             if skill_resp.data:
-                current_level = skill_resp.data.get("level", 0)
+                skill = skill_resp.data[0]
+                current_level = skill.get("level", 0)
                 accuracy = 1.0 if is_correct else 0.0
                 new_level = current_level * 0.8 + (accuracy * 100) * 0.2
                 new_level_clamped = int(max(0, min(100, new_level)))
 
                 supabase.table("skills").update({"level": new_level_clamped}).eq(
-                    "id", skill_resp.data["id"]
+                    "id", skill["id"]
                 ).execute()
 
                 return new_level_clamped

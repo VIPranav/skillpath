@@ -22,7 +22,7 @@ This module provides two key capabilities for PathUp:
 ### 1. Run Database Seed
 ```bash
 # Apply seed data for demo
-psql -U postgres -d skillpath -f supabase/seed_jobs.sql
+psql "$DATABASE_URL_UNPOOLED" -f supabase/seed_jobs.sql
 ```
 
 ### 2. Test Job Research Endpoint

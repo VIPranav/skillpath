@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Request, HTTPException
 from sse_starlette.sse import EventSourceResponse
@@ -126,7 +127,7 @@ async def mentor_chat(request: Request, body: MentorChatRequest):
                         supabase.table("chat_summaries").upsert({
                             "user_id": user_id,
                             "summary": new_summary,
-                            "updated_at": "now()",
+                            "updated_at": datetime.now(timezone.utc).isoformat(),
                         }, on_conflict="user_id").execute()
             except Exception as e:
                 logger.warning(f"Failed to save assistant message or update summary: {e}")
@@ -207,14 +208,28 @@ async def _get_user_context(user_id: Optional[str]) -> dict:
 
         roadmap = (
             supabase.table("roadmaps")
-            .select("steps")
+            .select("id")
             .eq("user_id", user_id)
             .eq("status", "active")
+            .order("created_at", desc=True)
+            .limit(1)
             .execute()
         )
-        if roadmap.data and roadmap.data[0].get("steps"):
-            steps = roadmap.data[0]["steps"][:3]
-            step_strs = [s.get("title", "") for s in steps if isinstance(s, dict)]
+        if roadmap.data:
+            steps_resp = (
+                supabase.table("roadmap_steps")
+                .select("title, status")
+                .eq("roadmap_id", roadmap.data[0]["id"])
+                .in_("status", ["not_started", "in_progress"])
+                .order("order_index")
+                .limit(3)
+                .execute()
+            )
+            step_strs = [
+                s.get("title", "")
+                for s in (steps_resp.data or [])
+                if s.get("title")
+            ]
             context["next_steps"] = ". ".join(step_strs) if step_strs else ""
 
         match = (

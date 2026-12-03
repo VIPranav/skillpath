@@ -42,7 +42,7 @@ print(result["tokens"])       # Total tokens used
 - Automatic provider fallback
 
 ### 4. Caching
-- Supabase-backed cache for expensive operations
+- Neon Postgres-backed cache for expensive operations
 - Used by: quiz questions, lessons, job requirements
 - Default TTL: 7 days (configurable)
 
@@ -108,7 +108,7 @@ async for chunk in llm_client.generate_stream(
 | Env Var | Default | Description |
 |---------|---------|-------------|
 | `LLM_PROVIDER` | `gemini` | Primary provider |
-| `LLM_MODEL` | `gemini-2.0-flash` | Model name |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Model name |
 | `GEMINI_API_KEY` | *required* | Gemini API key |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint |
 | `LLM_RPM_LIMIT` | `10` | Requests per minute |
@@ -119,7 +119,7 @@ async for chunk in llm_client.generate_stream(
 app/llm/
 ├── client.py       # Main LLMClient class (SINGLETON: llm_client)
 ├── rate_limiter.py # TokenBucketRateLimiter + PerUserRateLimiter
-├── cache.py        # Supabase-backed cache helpers
+├── cache.py        # Neon-backed cache helpers
 ├── prompts.py      # All prompt templates (< 500 tokens each)
 └── __init__.py     # Exports
 ```

@@ -188,14 +188,15 @@ async def submit_game_results(body: GameTypeSubmit, request: Request):
             .select("*")
             .eq("user_id", user["id"])
             .eq("name", body.skill)
-            .single()
+            .limit(1)
             .execute()
         )
 
         if skill_resp.data:
-            new_level = min(100, skill_resp.data.get("level", 0) + skill_update_amount)
+            skill = skill_resp.data[0]
+            new_level = min(100, skill.get("level", 0) + skill_update_amount)
             supabase.table("skills").update({"level": new_level}).eq(
-                "id", skill_resp.data["id"]
+                "id", skill["id"]
             ).execute()
         else:
             supabase.table("skills").insert({
@@ -247,11 +248,11 @@ async def get_skill_progress(skill_name: str, request: Request):
         .select("*")
         .eq("user_id", user["id"])
         .eq("name", skill_name)
-        .single()
+        .limit(1)
         .execute()
     )
 
-    skill_data = skill_resp.data if skill_resp.data else {"level": 0, "source": "none"}
+    skill_data = skill_resp.data[0] if skill_resp.data else {"level": 0, "source": "none"}
 
     lessons_resp = (
         supabase.table("lessons")
@@ -261,18 +262,19 @@ async def get_skill_progress(skill_name: str, request: Request):
         .execute()
     )
 
-    assessments_for_skill = (
-        supabase.table("attempts")
-        .select("is_correct, quiz_questions(skill_tag)")
-        .in_(
-            "assessment_id",
-            _get_user_assessment_ids(user["id"]),
+    assessment_ids = _get_user_assessment_ids(user["id"])
+    assessment_attempts = []
+    if assessment_ids:
+        assessments_for_skill = (
+            supabase.table("attempts")
+            .select("is_correct, quiz_questions(skill_tag)")
+            .in_("assessment_id", assessment_ids)
+            .execute()
         )
-        .execute()
-    )
+        assessment_attempts = assessments_for_skill.data or []
 
     skill_attempts = [
-        a for a in (assessments_for_skill.data or [])
+        a for a in assessment_attempts
         if (a.get("quiz_questions") or {}).get("skill_tag") == skill_name
     ]
 
@@ -326,8 +328,10 @@ async def _get_or_generate_lesson(
     generated = await llm_client.generate_lesson(skill_name, difficulty)
 
     if not generated or not generated.get("content"):
-        logger.warning(f"Failed to generate lesson for {skill_name}")
-        return None
+        logger.warning(f"Failed to generate lesson for {skill_name}; using built-in lesson")
+        from app.learning.fallback_lessons import get_fallback_lesson
+
+        generated = get_fallback_lesson(skill_name, difficulty)
 
     practice_items = generated.get("practice_items", [])
     if isinstance(practice_items, str):

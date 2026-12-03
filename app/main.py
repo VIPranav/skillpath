@@ -2,6 +2,7 @@ import asyncio
 from fastapi import FastAPI, Request, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
+from urllib.parse import quote_plus
 import logging
 import json
 
@@ -86,7 +87,7 @@ async def get_catalog(request: Request):
     items = []
     
     try:
-        lessons_resp = supabase.table("lessons").select("skill_name, title, difficulty, estimated_minutes, topic").execute()
+        lessons_resp = supabase.table("lessons").select("skill_name, title, difficulty, estimated_minutes").execute()
         if lessons_resp.data:
             for lesson in lessons_resp.data:
                 items.append(CatalogItem(
@@ -148,6 +149,7 @@ async def get_roadmap(request: Request):
         .execute()
     )
     
+    steps = [_attach_step_xp(dict(step)) for step in (steps_resp.data or [])]
     return {
         "id": roadmap["id"],
         "goal_role": roadmap.get("goal_role"),
@@ -158,7 +160,7 @@ async def get_roadmap(request: Request):
         "status": roadmap.get("status"),
         "generated_at": roadmap.get("generated_at"),
         "version": roadmap.get("version"),
-        "steps": steps_resp.data or [],
+        "steps": steps,
     }
 
 
@@ -194,6 +196,80 @@ async def update_roadmap_step_tasks(step_id: int, request: Request, body: Option
     if not step_resp.data:
         raise HTTPException(status_code=404, detail="Roadmap step not found")
     return {"tasks": step_resp.data[0].get("tasks", tasks)}
+
+
+def _default_task_resources(skill_name: str, goal_role: str) -> tuple[str, str]:
+    skill = (skill_name or goal_role or "software development").strip()
+    query = quote_plus(f"learn {skill} tutorial")
+    return f"https://www.youtube.com/results?search_query={query}", "YouTube"
+
+
+def _normalize_roadmap_task(task, skill_name: str, goal_role: str, index: int) -> dict | None:
+    default_url, default_source = _default_task_resources(skill_name, goal_role)
+    if isinstance(task, dict):
+        title = str(task.get("title") or "").strip()
+        completed = bool(task.get("completed", False))
+        xp = task.get("xp")
+        minutes = task.get("estimated_minutes") or task.get("minutes") or task.get("duration_minutes")
+        task_type = str(task.get("type") or ("project" if "project" in title.lower() else "learn")).lower()
+        resource_url = str(task.get("resource_url") or task.get("url") or "").strip()
+        resource_title = str(task.get("resource_title") or task.get("source") or "").strip()
+    else:
+        title = str(task or "").strip()
+        completed = False
+        xp = None
+        minutes = None
+        task_type = "project" if "project" in title.lower() else "learn"
+        resource_url = ""
+        resource_title = ""
+
+    if not title:
+        return None
+
+    if task_type not in {"learn", "practice", "project"}:
+        task_type = "project" if "project" in title.lower() else "learn"
+    try:
+        xp_val = int(xp) if xp is not None else None
+    except (TypeError, ValueError):
+        xp_val = None
+    try:
+        minutes_val = int(minutes) if minutes is not None else None
+    except (TypeError, ValueError):
+        minutes_val = None
+
+    if minutes_val is None:
+        minutes_val = 90 if task_type == "project" else 45
+    if xp_val is None:
+        xp_val = 35 if task_type == "project" else 20
+
+    if not resource_url:
+        if task_type == "project":
+            resource_url = f"https://github.com/search?q={quote_plus((skill_name or goal_role) + ' project')}&type=repositories"
+            resource_title = "GitHub Projects"
+        else:
+            resource_url, resource_title = default_url, default_source
+    if not resource_title:
+        resource_title = "Resource"
+
+    return {
+        "title": title,
+        "completed": completed,
+        "xp": max(5, min(100, xp_val)),
+        "estimated_minutes": max(10, min(480, minutes_val)),
+        "type": task_type,
+        "resource_url": resource_url,
+        "resource_title": resource_title,
+    }
+
+
+def _attach_step_xp(step: dict) -> dict:
+    tasks = step.get("tasks") or []
+    step["xp"] = sum(int(t.get("xp") or 0) for t in tasks if isinstance(t, dict))
+    if step.get("estimated_hours") is None:
+        total_minutes = sum(int(t.get("estimated_minutes") or 0) for t in tasks if isinstance(t, dict))
+        if total_minutes:
+            step["estimated_hours"] = round(total_minutes / 60, 1)
+    return step
 
 
 @app.post("/api/roadmap/regenerate", tags=["roadmap"])
@@ -288,20 +364,20 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     roadmap_data = [step for step in roadmap_data if isinstance(step, dict)]
     if not roadmap_data:
         priority_skills = list(dict.fromkeys(match_gaps or target_skills or [goal_role]))[:8]
-        roadmap_data = [
-            {
+        roadmap_data = []
+        for skill in priority_skills:
+            learn_url, learn_src = _default_task_resources(skill, goal_role)
+            roadmap_data.append({
                 "title": f"Build practical skills in {skill}",
                 "description": f"Close the {skill} gap for your {goal_role} goal with focused study and a portfolio exercise.",
                 "skill_name": skill,
                 "estimated_hours": 5,
                 "tasks": [
-                    f"Study the core {skill} concepts",
-                    f"Complete guided practice in {skill}",
-                    f"Build a small {skill} project related to {goal_role}",
+                    {"title": f"Study the core {skill} concepts", "xp": 20, "estimated_minutes": 60, "type": "learn", "resource_url": learn_url, "resource_title": learn_src},
+                    {"title": f"Complete guided practice in {skill}", "xp": 25, "estimated_minutes": 90, "type": "practice", "resource_url": learn_url, "resource_title": learn_src},
+                    {"title": f"Build a small {skill} project related to {goal_role}", "xp": 40, "estimated_minutes": 150, "type": "project", "resource_url": f"https://github.com/search?q={quote_plus(skill + ' beginner project')}&type=repositories", "resource_title": "GitHub Projects"},
                 ],
-            }
-            for skill in priority_skills
-        ]
+            })
     
     existing_roadmap_resp = (
         supabase.table("roadmaps")
@@ -337,19 +413,19 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     
     steps_to_insert = []
     for i, step in enumerate(roadmap_data or []):
-        task_titles = step.get("tasks") or [
+        raw_tasks = step.get("tasks") or [
             f"Review the core concepts for {step.get('skill_name') or goal_role}",
             f"Complete a practical exercise for {step.get('skill_name') or goal_role}",
-            "Write down key takeaways and remaining questions",
+            f"Build a mini project using {step.get('skill_name') or goal_role}",
         ]
-        tasks = [
-            {"title": task.get("title", "").strip(), "completed": bool(task.get("completed", False))}
-            if isinstance(task, dict)
-            else {"title": str(task).strip(), "completed": False}
-            for task in task_titles
-            if (task.get("title", "").strip() if isinstance(task, dict) else str(task).strip())
-        ]
-        steps_to_insert.append({
+        if not isinstance(raw_tasks, list):
+            raw_tasks = [raw_tasks]
+        tasks = []
+        for task_index, task in enumerate(raw_tasks):
+            normalized = _normalize_roadmap_task(task, step.get("skill_name", "") or goal_role, task_index)
+            if normalized:
+                tasks.append(normalized)
+        step_record = {
             "roadmap_id": roadmap_id,
             "order_index": i,
             "title": step.get("title", f"Step {i+1}"),
@@ -358,7 +434,10 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
             "estimated_hours": step.get("estimated_hours"),
             "status": "not_started",
             "tasks": tasks,
-        })
+        }
+        _attach_step_xp(step_record)
+        db_record = {k: v for k, v in step_record.items() if k != "xp"}
+        steps_to_insert.append(db_record)
     
     if steps_to_insert:
         supabase.table("roadmap_steps").insert(steps_to_insert).execute()
@@ -372,7 +451,8 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
     }).execute()
     
     final_steps = supabase.table("roadmap_steps").select("*").eq("roadmap_id", roadmap_id).order("order_index").execute()
-    
+    steps = [_attach_step_xp(dict(step)) for step in (final_steps.data or [])]
+
     return {
         "id": roadmap_id,
         "goal_role": goal_role,
@@ -381,7 +461,7 @@ async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
         "target_state": target_state,
         "readiness_score": match_result["percent"],
         "version": new_version,
-        "steps": final_steps.data or [],
+        "steps": steps,
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
 

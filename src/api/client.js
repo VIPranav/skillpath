@@ -1,4 +1,4 @@
-import { supabase } from '../auth/supabase';
+import { auth } from '../auth/neon';
 import { mockApi } from './mock';
 import { streamSSE } from './sse';
 
@@ -25,11 +25,14 @@ function normalizeGamification(data) {
 }
 
 async function getAuthToken() {
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    if (data?.session?.access_token) return data.session.access_token;
+  if (!auth) return null;
+  // Neon Auth issues a short-lived JWT for authenticated API calls.
+  if (typeof auth.getJWTToken === 'function') {
+    const jwt = await auth.getJWTToken().catch(() => null);
+    if (jwt) return jwt;
   }
-  return null;
+  const { data } = await auth.getSession().catch(() => ({ data: null }));
+  return data?.session?.access_token || data?.session?.token || null;
 }
 
 async function request(path, { method = 'GET', body, headers = {}, isFormData = false, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {

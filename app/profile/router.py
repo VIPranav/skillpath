@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Request
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Request, BackgroundTasks
 from typing import Optional, List
 from io import BytesIO
 import uuid
+import logging
 import httpx
 
 from app.core.database import supabase
@@ -13,39 +14,65 @@ from app.core.models import (
     PublicProfileResponse
 )
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api", tags=["profile"])
+
+
+def ensure_profile(user: dict) -> dict:
+    """Create the profiles row for a Neon Auth user on first access.
+
+    Neon Managed Better Auth stores accounts in ``neon_auth.user``; it cannot
+    run triggers into our ``public.profiles`` table, so we materialize the
+    profile row lazily.
+    """
+    if supabase is None:
+        return {}
+    user_id = user["id"]
+    existing = supabase.table("profiles").select("*").eq("id", user_id).execute()
+    if existing.data:
+        return existing.data[0]
+
+    email = user.get("email") or ""
+    display_name = user.get("name") or (email.split("@")[0] if email else None)
+    record = {"id": user_id, "email": email, "display_name": display_name}
+    created = supabase.table("profiles").insert(record).execute()
+    if created.data:
+        return created.data[0]
+    refreshed = supabase.table("profiles").select("*").eq("id", user_id).execute()
+    return refreshed.data[0] if refreshed.data else record
 
 
 @router.get("/me", response_model=ProfileResponse)
 async def get_profile(request: Request):
     user = await get_current_user(request)
-    
-    response = supabase.table("profiles").select("*").eq("id", user["id"]).execute()
-    
-    if not response.data:
+
+    profile = ensure_profile(user)
+    if not profile:
         raise NotFoundError("Profile not found")
-    
-    return response.data[0]
+
+    return profile
 
 
 @router.put("/me/profile", response_model=ProfileResponse)
 async def update_profile(profile_data: ProfileBase, request: Request):
     user = await get_current_user(request)
-    
+
     update_data = profile_data.model_dump(exclude_unset=True)
     if not update_data:
         raise ValidationError("No fields to update")
-    
+
+    ensure_profile(user)
     response = supabase.table("profiles").update(update_data).eq("id", user["id"]).execute()
-    
+
     if not response.data:
         raise NotFoundError("Profile not found")
-    
+
     return response.data[0]
 
 
 @router.post("/me/goal", response_model=ProfileResponse)
-async def update_goal(goal: GoalUpdate, request: Request):
+async def update_goal(goal: GoalUpdate, request: Request, background_tasks: BackgroundTasks):
     user = await get_current_user(request)
     goal_role = goal.goal_role or goal.target_role
     goal_company = goal.goal_company or goal.company
@@ -53,6 +80,7 @@ async def update_goal(goal: GoalUpdate, request: Request):
     if not goal_role:
         raise ValidationError("goal_role is required")
 
+    ensure_profile(user)
     response = supabase.table("profiles").update({
         "goal_role": goal_role,
         "goal_company": goal_company,
@@ -61,13 +89,17 @@ async def update_goal(goal: GoalUpdate, request: Request):
     if not response.data:
         raise NotFoundError("Profile not found")
 
-    supabase.table("agent_logs").insert({
-        "agent_name": "goal_tracker",
-        "action": "goal_updated",
-        "reasoning": f"User set goal: {goal_role} at {goal_company or 'any company'}",
-        "user_id": user["id"],
-        "metadata": {"goal_role": goal_role, "goal_company": goal_company},
-    }).execute()
+    async def adapt_to_goal():
+        try:
+            from app.agents.orchestrator import orchestrator
+
+            await orchestrator.process_goal_change(user["id"], goal_role, goal_company)
+        except Exception as error:
+            logger.warning("Goal-change agent workflow failed: %s", error)
+
+    # Let the Profiler/RoadmapPlanner agents adapt recommendations without
+    # blocking the profile update response.
+    background_tasks.add_task(adapt_to_goal)
 
     return response.data[0]
 
@@ -93,14 +125,22 @@ async def upload_resume(
         raise ValidationError("Could not extract text from resume")
 
     try:
-        from app.core.config import settings
+        from app.llm.client import llm_client
+
+        extracted = await llm_client.extract_resume_skills(text_content)
+        if not isinstance(extracted, dict):
+            extracted = {}
         
-        if settings.LLM_PROVIDER == "gemini":
-            extracted = await _extract_with_gemini(text_content, settings)
-        else:
-            extracted = await _extract_with_ollama(text_content, settings)
-        
-        skills_to_add = extracted.get("skills", [])
+        skills_to_add = []
+        for skill in (extracted.get("skills") or []):
+            if isinstance(skill, str):
+                name = skill.strip()
+            elif isinstance(skill, dict):
+                name = str(skill.get("name") or skill.get("skill") or "").strip()
+            else:
+                name = ""
+            if name and name not in skills_to_add:
+                skills_to_add.append(name)
         for skill_name in skills_to_add:
             existing = supabase.table("skills").select("id").eq("user_id", user["id"]).eq("name", skill_name).execute()
             if not existing.data:
@@ -160,8 +200,8 @@ def extract_resume_text(filename: str, content: bytes) -> str:
 
 
 async def _extract_with_gemini(content: str, settings) -> dict:
-    import json
-    
+    from app.llm.client import parse_json_response
+
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.LLM_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
     
     prompt = f"""Extract the following from this resume text:
@@ -184,14 +224,14 @@ Respond in JSON format:
         result = resp.json()
         
         text = result["candidates"][0]["content"]["parts"][0]["text"]
-        text = text.strip().removeprefix("```json").removesuffix("```").strip()
-        return json.loads(text)
+        return parse_json_response(text, {}) or {}
 
 
 async def _extract_with_ollama(content: str, settings) -> dict:
-    import json
-    
+    from app.llm.client import parse_json_response
+
     url = f"{settings.OLLAMA_BASE_URL}/api/generate"
+    model = (settings.OLLAMA_MODEL or "").strip() or settings.LLM_MODEL
     
     prompt = f"""Extract skills from this resume. Return JSON only.
 Resume: {content[:6000]}
@@ -199,13 +239,15 @@ Resume: {content[:6000]}
     
     async with httpx.AsyncClient(timeout=120.0) as client:
         resp = await client.post(url, json={
-            "model": settings.LLM_MODEL,
+            "model": model,
             "prompt": prompt,
             "format": "json",
             "stream": False
         })
         resp.raise_for_status()
-        return resp.json()
+        payload = resp.json()
+        text = payload.get("response") or payload.get("message", {}).get("content", "")
+        return parse_json_response(text, {}) or {}
 
 
 @router.get("/me/skills", response_model=List[SkillResponse])

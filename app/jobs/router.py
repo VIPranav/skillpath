@@ -37,12 +37,7 @@ async def research_job(request: Request, body: JobResearchRequest) -> dict:
         degraded = len(scraped_data) == 0
         
         if scraped_data:
-            page_texts = "\n\n---\n\n".join([
-                f"Source: {item['url']}\nTitle: {item['title']}\nContent: {item['text_snippet']}"
-                for item in scraped_data
-            ])
-            
-            requirements = await llm_client.extract_job_requirements(page_texts)
+            requirements = await llm_client.extract_job_requirements(scraped_data)
         else:
             requirements = _get_fallback_requirements(company, role)
             degraded = True
@@ -126,14 +121,14 @@ async def _cache_result(company: str, role: str, requirements: dict, sources: li
     try:
         expires_at = datetime.now(timezone.utc) + timedelta(days=CACHE_TTL_DAYS)
         
-        supabase.table("job_requirements_cache").insert({
+        supabase.table("job_requirements_cache").upsert({
             "company": company,
             "role": role,
             "requirements": requirements,
             "sources": sources,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "expires_at": expires_at.isoformat(),
-        }).execute()
+        }, on_conflict="company,role").execute()
     except Exception as e:
         logger.warning(f"Failed to cache result: {e}")
 

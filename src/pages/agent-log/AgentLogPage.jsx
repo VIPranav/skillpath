@@ -80,10 +80,10 @@ export function AgentLogPage() {
           <div>
             <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
               <Bot className="h-7 w-7 text-zinc-800 dark:text-zinc-100" />
-              Agent activity log
+              AI agent collaboration
             </h1>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              See what your AI agents have been working on
+              See how specialized agents analyze skills, adapt your roadmap, and respond to goal or assessment changes.
             </p>
           </div>
         </div>

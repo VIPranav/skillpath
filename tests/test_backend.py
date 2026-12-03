@@ -3,7 +3,7 @@ import time
 from types import SimpleNamespace
 
 import jwt
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from fastapi.testclient import TestClient
 
@@ -16,7 +16,7 @@ from app.match.engine import MatchEngine
 from app.profile.router import extract_resume_text
 
 
-def test_health_works_without_supabase_config():
+def test_health_works_without_neon_config():
     client = TestClient(app, raise_server_exceptions=False)
 
     response = client.get("/health")
@@ -53,9 +53,16 @@ def test_cors_preflight_does_not_require_authentication():
 
 
 def test_invalid_bearer_token_is_rejected(monkeypatch):
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", "test-secret")
+    monkeypatch.setattr(
+        auth_module,
+        "JWKS_CLIENT",
+        SimpleNamespace(
+            get_signing_key_from_jwt=lambda _token: SimpleNamespace(
+                key=ed25519.Ed25519PrivateKey.generate().public_key(),
+                algorithm_name="EdDSA",
+            )
+        ),
+    )
     client = TestClient(app, raise_server_exceptions=False)
 
     response = client.get("/api/me", headers={"Authorization": "Bearer not-a-jwt"})
@@ -64,36 +71,39 @@ def test_invalid_bearer_token_is_rejected(monkeypatch):
     assert response.json()["detail"] == "Invalid token"
 
 
-def test_es256_access_token_is_verified_with_jwks(monkeypatch):
-    private_key = ec.generate_private_key(ec.SECP256R1())
-    project_url = "https://example.supabase.co"
-    monkeypatch.setattr(settings, "SUPABASE_URL", project_url)
-    monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", "")
+def test_neon_eddsa_access_token_is_verified_with_jwks(monkeypatch):
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    auth_base = "https://example.auth.neon.tech/neondb/auth"
+    origin = "https://example.auth.neon.tech"
+    monkeypatch.setattr(settings, "NEON_AUTH_BASE_URL", auth_base)
+    monkeypatch.setattr(settings, "NEON_AUTH_JWKS_URL", f"{auth_base}/.well-known/jwks.json")
     monkeypatch.setattr(
         auth_module,
         "JWKS_CLIENT",
         SimpleNamespace(
             get_signing_key_from_jwt=lambda _token: SimpleNamespace(
                 key=private_key.public_key(),
-                algorithm_name="ES256",
+                algorithm_name="EdDSA",
             )
         ),
     )
     token = jwt.encode(
         {
             "sub": "user-123",
-            "aud": "authenticated",
-            "iss": f"{project_url}/auth/v1",
+            "aud": origin,
+            "iss": origin,
+            "role": "authenticated",
             "exp": int(time.time()) + 60,
         },
         private_key,
-        algorithm="ES256",
+        algorithm="EdDSA",
         headers={"kid": "test-key"},
     )
 
     claims = auth_module.decode_access_token(token)
 
     assert claims["sub"] == "user-123"
+    assert claims["role"] == "authenticated"
 
 
 def test_match_engine_output_matches_api_response_model():
@@ -116,7 +126,10 @@ def test_match_engine_output_matches_api_response_model():
     assert isinstance(response.breakdown, list)
 
 
-def test_agent_logging_is_safe_without_database():
+def test_agent_logging_is_safe_without_database(monkeypatch):
+    from app.agents import base as base_module
+
+    monkeypatch.setattr(base_module, "supabase", None)
     agent = BaseAgent(name="test")
 
     asyncio.run(agent.log(action="test", details={"ok": True}))

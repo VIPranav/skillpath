@@ -555,10 +555,12 @@ function SummaryStep({ name, skills, certifications, goal, company, hasResume, o
         api.setGoal({ target_role: goal, company: company || undefined }),
       );
 
-      activeStage = 'Preparing your skill assessment...';
-      setGenerationStage(activeStage);
+      await runStage('Creating your personalized roadmap...', () =>
+        api.regenerateRoadmap(),
+      );
+
       sound.success();
-      onStart(skillsToAdd[0] || 'Python');
+      onStart();
     } catch (error) {
       sound.error();
       const message = error?.message || `${activeStage}: could not save your profile. Please try again.`;
@@ -635,7 +637,7 @@ function SummaryStep({ name, skills, certifications, goal, company, hasResume, o
           Back
         </Button>
         <Button variant="primary" size="lg" loading={starting} onClick={handleStart}>
-          {starting ? generationStage || 'Preparing assessment...' : 'Continue to skill assessment'}
+          {starting ? generationStage || 'Setting up your plan...' : 'Create my roadmap'}
         </Button>
       </div>
       {generationError && (
@@ -697,9 +699,9 @@ export function OnboardingPage() {
     setCurrentStep(index);
   };
 
-  const handleStartAssessment = (skill) => {
-    toast.success('Profile saved. Let’s measure your starting skills.');
-    navigate(`/assessment?skill=${encodeURIComponent(skill)}`, { replace: true });
+  const handleCompleteOnboarding = () => {
+    toast.success('Your personalized roadmap is ready.');
+    navigate('/dashboard', { replace: true });
   };
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
@@ -768,7 +770,7 @@ export function OnboardingPage() {
                   goal={goal}
                   company={company}
                   hasResume={!!resumeFile}
-                  onStart={handleStartAssessment}
+                  onStart={handleCompleteOnboarding}
                   onBack={goBack}
                 />
               )}

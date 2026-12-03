@@ -1,37 +1,41 @@
-from httpx import Client as HttpxClient
-from supabase import Client, ClientOptions, create_client
+"""Neon Postgres access.
+
+The FastAPI app talks to Neon through a direct psycopg connection pool.
+app.core.postgrest provides a PostgREST-compatible query builder so the
+existing supabase.table(...) call sites keep working unchanged.
+"""
+
+from typing import Optional
 
 from app.core.config import settings
+from app.core.postgrest import PostgresClient, PostgrestError, PostgrestResponse
 
 
-def _create_client(api_key: str) -> Client:
-    options = ClientOptions(httpx_client=HttpxClient(timeout=30.0))
-    return create_client(settings.SUPABASE_URL, api_key, options=options)
-
-
-def get_supabase_client() -> Client:
-    if not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_KEY:
-        raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_KEY are required")
-    return _create_client(settings.SUPABASE_SERVICE_KEY)
-
-
-def get_anon_supabase_client() -> Client:
-    if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
-        raise RuntimeError("SUPABASE_URL and SUPABASE_ANON_KEY are required")
-    return _create_client(settings.SUPABASE_ANON_KEY)
-
-
-def _create_service_client() -> Client | None:
-    if not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_KEY:
+def _create_client() -> Optional[PostgresClient]:
+    if not settings.DATABASE_URL:
         return None
-    return _create_client(settings.SUPABASE_SERVICE_KEY)
+    return PostgresClient(settings.DATABASE_URL)
 
 
-def _create_anon_client() -> Client | None:
-    if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
-        return None
-    return _create_client(settings.SUPABASE_ANON_KEY)
+def get_supabase_client() -> PostgresClient:
+    client = _create_client()
+    if client is None:
+        raise RuntimeError("DATABASE_URL is required")
+    return client
 
 
-supabase: Client | None = _create_service_client()
-anon_supabase: Client | None = _create_anon_client()
+def get_anon_supabase_client() -> PostgresClient:
+    return get_supabase_client()
+
+
+supabase: Optional[PostgresClient] = _create_client()
+anon_supabase: Optional[PostgresClient] = supabase
+
+__all__ = [
+    "PostgrestError",
+    "PostgrestResponse",
+    "supabase",
+    "anon_supabase",
+    "get_supabase_client",
+    "get_anon_supabase_client",
+]

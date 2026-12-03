@@ -10,7 +10,9 @@
     "test": "python -m pytest"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
+    "@neon/auth": "^0.8.2",
+    "@neon/config": "^1.14.16",
+    "@neon/env": "^2.1.19",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

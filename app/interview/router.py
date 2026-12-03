@@ -1,4 +1,3 @@
-import json
 import uuid
 import logging
 from typing import Optional
@@ -50,23 +49,29 @@ async def start_interview(request: Request, body: InterviewStartRequest):
             user_id=user_id,
         )
 
+        from app.llm.client import parse_json_response
+
         content = result.get("content", "")
-        try:
-            questions = json.loads(content)
-        except json.JSONDecodeError:
-            questions = _get_fallback_questions(body.role, body.question_count)
+        questions = parse_json_response(content, None)
 
         if not isinstance(questions, list) or len(questions) == 0:
             questions = _get_fallback_questions(body.role, body.question_count)
 
         safe_questions = []
         for i, q in enumerate(questions[:body.question_count]):
+            if isinstance(q, str):
+                q = {"question": q}
+            if not isinstance(q, dict):
+                continue
             safe_questions.append({
                 "id": i,
                 "question": q.get("question", f"Tell us about your experience with {body.role}"),
                 "category": q.get("category", "general"),
                 "_sample_answer": q.get("sample_good_answer", ""),
             })
+
+        if not safe_questions:
+            safe_questions = _get_fallback_questions(body.role, body.question_count)
 
         session_data = {
             "id": session_id,

@@ -114,7 +114,7 @@ new_level = old_level * 0.8 + (accuracy * 100) * 0.2
 # - SQL Fundamentals (10 questions, mixed types)
 # - React Essentials (10 questions, mixed types)
 
-# Apply seeds to your Supabase database:
+# Apply seeds to your Neon Postgres database (set DATABASE_URL_UNPOOLED):
 psql -U postgres -d pathup -f supabase/seed_assessment.sql
 psql -U postgres -d pathup -f supabase/seed_learning.sql
 ```
@@ -153,7 +153,7 @@ curl http://localhost:8000/api/assessment/{assessment_id}/result \
 ## Dependencies
 
 - `core.models`: AssessmentStart, AnswerSubmit, GameResult
-- `core.database`: supabase client
+- `core.database`: Neon Postgres client (PostgREST-compatible)
 - `llm.client`: llm_client for question generation
 - `agents.event_bus`: event_bus for emitting weak_skill events
 - `gamification.router`: add_xp, check_and_award_badges functions

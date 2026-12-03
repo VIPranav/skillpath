@@ -1,4 +1,5 @@
 from typing import Optional
+from urllib.parse import urlsplit, urlunsplit
 
 import jwt
 from fastapi import HTTPException, Request, status
@@ -7,14 +8,54 @@ from starlette.responses import Response
 
 from app.core.config import settings
 
-JWKS_CLIENT = (
-    jwt.PyJWKClient(
-        f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/.well-known/jwks.json",
-        cache_keys=True,
-    )
-    if settings.SUPABASE_URL
-    else None
-)
+
+def _origin(url: str) -> str:
+    """Scheme + host (Neon issues tokens with this as iss/aud)."""
+    parts = urlsplit(url.strip())
+    return urlunsplit((parts.scheme, parts.netloc, "", "", "")).rstrip("/")
+
+
+def _auth_base() -> str:
+    return settings.NEON_AUTH_BASE_URL.rstrip("/")
+
+
+def _jwks_url() -> Optional[str]:
+    if settings.NEON_AUTH_JWKS_URL:
+        return settings.NEON_AUTH_JWKS_URL.strip()
+    base = _auth_base()
+    if base:
+        return f"{base}/.well-known/jwks.json"
+    return None
+
+
+def _issuers() -> list[str]:
+    base = _auth_base()
+    if not base:
+        return []
+    origin = _origin(base)
+    issuers = [origin]
+    if base != origin:
+        issuers.append(base)
+    return issuers
+
+
+def _audiences() -> list[str]:
+    base = _auth_base()
+    values = ["authenticated"]
+    if base:
+        origin = _origin(base)
+        values.append(origin)
+        if base != origin:
+            values.append(base)
+    return values
+
+
+def _make_jwks_client() -> Optional[jwt.PyJWKClient]:
+    url = _jwks_url()
+    return jwt.PyJWKClient(url, cache_keys=True) if url else None
+
+
+JWKS_CLIENT = _make_jwks_client()
 
 PUBLIC_PATHS = {
     "/health",
@@ -30,32 +71,21 @@ PUBLIC_PREFIXES = (
 
 
 def decode_access_token(token: str) -> dict:
-    issuer = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None
+    client = JWKS_CLIENT
+    if client is None:
+        raise jwt.InvalidTokenError("No Neon Auth JWT verification key is configured")
 
-    if JWKS_CLIENT:
-        try:
-            signing_key = JWKS_CLIENT.get_signing_key_from_jwt(token)
-            return jwt.decode(
-                token,
-                signing_key.key,
-                algorithms=[signing_key.algorithm_name],
-                audience="authenticated",
-                issuer=issuer,
-            )
-        except jwt.PyJWKClientError:
-            if not settings.SUPABASE_JWT_SECRET:
-                raise
-
-    if not settings.SUPABASE_JWT_SECRET:
-        raise jwt.InvalidTokenError("No JWT verification key is configured")
-
-    return jwt.decode(
-        token,
-        settings.SUPABASE_JWT_SECRET,
-        algorithms=["HS256"],
-        audience="authenticated",
-        issuer=issuer,
-    )
+    signing_key = client.get_signing_key_from_jwt(token)
+    kwargs: dict = {
+        "algorithms": [signing_key.algorithm_name],
+        "audience": _audiences(),
+        "options": {"require": ["exp", "sub", "aud"]},
+    }
+    issuers = _issuers()
+    if issuers:
+        kwargs["issuer"] = issuers
+        kwargs["options"]["require"].append("iss")
+    return jwt.decode(token, signing_key.key, **kwargs)
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
@@ -80,10 +110,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         token = auth_header.removeprefix("Bearer ").strip()
 
-        if not settings.SUPABASE_JWT_SECRET and not JWKS_CLIENT:
+        if not JWKS_CLIENT:
             return Response(
                 status_code=503,
-                content='{"detail":"No Supabase JWT verification key is configured"}',
+                content='{"detail":"No Neon Auth JWT verification key is configured"}',
                 media_type="application/json",
             )
 
@@ -97,6 +127,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 "id": user_id,
                 "email": payload.get("email"),
                 "role": payload.get("role", "authenticated"),
+                "name": payload.get("name"),
             }
             request.state.user_id = user_id
         except jwt.PyJWTError:

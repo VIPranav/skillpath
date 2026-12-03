@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Bell, Target, Zap, Trophy, ArrowRight, Settings, TrendingUp, Star, Building2, CheckCircle2, AlertCircle, ClipboardCheck } from 'lucide-react';
-import { Button, Card, ProgressBar, Badge, XPCounter, HeartsBar, StreakFlame, LoadingState, EmptyState, useToast, usePrefersReducedMotion } from '../../design';
+import { BookOpen, Bell, Target, Zap, Trophy, ArrowRight, Settings, TrendingUp, Star, Building2, CheckCircle2, AlertCircle, ClipboardCheck, Bot, Brain, Sparkles } from 'lucide-react';
+import { Button, Card, ProgressBar, Badge, XPCounter, StreakFlame, LoadingState, EmptyState, useToast, usePrefersReducedMotion } from '../../design';
 import { useAuth } from '../../auth';
 import { api } from '../../api';
 
@@ -123,6 +123,12 @@ export function DashboardPage() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    if (!loading && profile && !profile.goal_role) {
+      navigate('/onboarding', { replace: true });
+    }
+  }, [loading, profile, navigate]);
+
   if (loading) return <LoadingState />;
 
   const dailyGoalPercent = gamification?.daily_goal_percent || 0;
@@ -155,11 +161,10 @@ export function DashboardPage() {
     || 'Learner';
 
   const quickActions = [
-    { icon: BookOpen, label: 'Continue Learning', path: '/learn', bg: 'bg-emerald-600' },
-    { icon: ClipboardCheck, label: 'Reassess a skill', path: '/assessment', bg: 'bg-amber-600' },
-    { icon: Target, label: 'View Roadmap', path: '/roadmap', bg: 'bg-zinc-700' },
-    { icon: Trophy, label: 'My Profile', path: '/profile', bg: 'bg-zinc-700' },
-    { icon: Zap, label: 'Job Match', path: '/match', bg: 'bg-zinc-700' },
+    { icon: Brain, label: 'Skill Analysis', path: '/assessment', bg: 'bg-amber-600' },
+    { icon: Target, label: 'Career Match', path: '/match', bg: 'bg-zinc-700' },
+    { icon: BookOpen, label: 'Learning Plan', path: '/roadmap', bg: 'bg-emerald-600' },
+    { icon: Bot, label: 'Agent Activity', path: '/agent-log', bg: 'bg-zinc-700' },
   ];
 
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -239,7 +244,9 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div>
+          <h2 className="mb-4 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Progress tracking</h2>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Card className="flex items-center gap-3 p-4">
             <StreakFlame streak={gamification?.streak || 0} />
             <div>
@@ -260,10 +267,15 @@ export function DashboardPage() {
             </div>
           </Card>
 
-          <Card className="p-4">
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Hearts</p>
-            <div className="mt-2">
-              <HeartsBar hearts={gamification?.hearts || 5} maxHearts={5} compact />
+          <Card className="flex items-center gap-3 p-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <Brain className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Skills tracked</p>
+              <p className="mt-0.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                {skills.length}
+              </p>
             </div>
           </Card>
 
@@ -293,6 +305,7 @@ export function DashboardPage() {
               </div>
             </div>
           </Card>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -300,7 +313,7 @@ export function DashboardPage() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                 <BookOpen className="h-5 w-5 text-emerald-600" />
-                Next lesson
+                Learning recommendations
               </h2>
               <ArrowRight className="h-5 w-5 text-zinc-400" />
             </div>
@@ -345,10 +358,11 @@ export function DashboardPage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
               <TrendingUp className="h-5 w-5 text-zinc-500" />
-              Your target comparison
+              Skill analysis &amp; career matching
             </h2>
             <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>Edit profile</Button>
           </div>
+          <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Strengths, gaps, and role requirements compared against your current profile.</p>
           <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400">
             <span>Target role: <strong className="font-medium text-zinc-800 dark:text-zinc-200">{profile?.goal_role || 'Not set'}</strong></span>
             <span>Target company: <strong className="font-medium text-zinc-800 dark:text-zinc-200">{profile?.goal_company || 'Open to any company'}</strong></span>
@@ -413,6 +427,24 @@ export function DashboardPage() {
           ) : (
             <EmptyState message={profile?.goal_role ? 'Role requirements are not available yet. Regenerate your roadmap to refresh the comparison.' : 'Set a target role to see your advantages and gaps.'} icon={Star} compact />
           )}
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                <Bot className="h-5 w-5 text-zinc-500" />
+                AI mentor &amp; agent collaboration
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
+                Specialized agents track your goal, assess skills, research role requirements, plan your roadmap, and adapt recommendations when your goal changes or performance drops.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate('/agent-log')}>View agent log</Button>
+              <Button size="sm" onClick={() => navigate('/learn')}>Ask mentor</Button>
+            </div>
+          </div>
         </Card>
 
         <div>

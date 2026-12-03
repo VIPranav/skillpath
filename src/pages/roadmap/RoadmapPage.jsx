@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Target, Lock, CheckCircle, Circle, ArrowRight, Clock, Zap, ChevronDown, ChevronUp, ListTodo } from 'lucide-react';
+import { RefreshCw, Target, Lock, CheckCircle, Circle, ArrowRight, Clock, Zap, ChevronDown, ChevronUp, ListTodo, ExternalLink, BookOpen, Code2 } from 'lucide-react';
 import { Button, Card, Badge, ProgressBar, LoadingState, EmptyState, ErrorState, useToast, usePrefersReducedMotion } from '../../design';
 import { api } from '../../api';
 
@@ -112,10 +112,27 @@ export function RoadmapPage() {
   };
 
   const handleTaskToggle = async (step, taskIndex) => {
+    const normalizeTask = (task) => {
+      const base = typeof task === 'string' ? { title: task, completed: false } : { ...task };
+      const type = base.type || (String(base.title || '').toLowerCase().includes('project') ? 'project' : 'learn');
+      const fallbackQuery = encodeURIComponent(`learn ${(step.skill_name || step.title || 'skill').trim()} ${type === 'project' ? 'project' : 'tutorial'}`);
+      return {
+        ...base,
+        title: base.title || 'Task',
+        completed: Boolean(base.completed),
+        xp: Number(base.xp || (type === 'project' ? 40 : 20)),
+        estimated_minutes: Number(base.estimated_minutes || base.minutes || (type === 'project' ? 120 : 45)),
+        type,
+        resource_url: base.resource_url || base.url || (type === 'project'
+          ? `https://github.com/search?q=${fallbackQuery}&type=repositories`
+          : `https://www.youtube.com/results?search_query=${fallbackQuery}`),
+        resource_title: base.resource_title || base.source || (type === 'project' ? 'GitHub Projects' : 'YouTube'),
+      };
+    };
     const tasks = (step.tasks?.length ? step.tasks : [
       { title: `Review ${step.skill_name || 'the core concepts'}`, completed: false },
       { title: `Complete a practical ${step.skill_name || 'role'} exercise`, completed: false },
-    ]).map((task) => typeof task === 'string' ? { title: task, completed: false } : task);
+    ]).map(normalizeTask);
     const nextTasks = tasks.map((task, index) => index === taskIndex ? { ...task, completed: !task.completed } : task);
     setRoadmap((previous) => ({
       ...previous,
@@ -145,10 +162,13 @@ export function RoadmapPage() {
           <div>
             <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
               <Target className="h-7 w-7 text-zinc-800 dark:text-zinc-100" />
-              Your career roadmap
+              Personalized learning roadmap
             </h1>
+            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
+              Skill-gap-driven steps, resources, time estimates, and XP to reach your target role.
+            </p>
             {goalRole && (
-              <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
                 Goal:{' '}
                 <span className="font-medium text-zinc-900 dark:text-zinc-100">{goalRole}</span>
                 {(roadmap?.goal_company || profile?.goal_company) && (
@@ -284,11 +304,11 @@ export function RoadmapPage() {
                         <div className="mt-3 flex items-center gap-4 flex-wrap">
                           <span className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
                             <Zap className="h-4 w-4 text-amber-500" />
-                            +{step.xp || 0} XP
+                            +{step.xp || (step.tasks || []).reduce((sum, t) => sum + Number((t && t.xp) || 0), 0)} XP
                           </span>
                           <span className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
                             <Clock className="h-4 w-4 text-zinc-500" />
-                            ~{step.hours || 0} hours
+                            ~{step.estimated_hours || step.hours || Math.max(1, Math.round(((step.tasks || []).reduce((sum, t) => sum + Number((t && t.estimated_minutes) || 0), 0) / 60) * 10) / 10)} hours
                           </span>
                         </div>
 
@@ -330,24 +350,53 @@ export function RoadmapPage() {
                         <div className="mt-4 border-t border-zinc-200 pt-3 dark:border-zinc-800">
                           <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                             <ListTodo className="h-4 w-4" />
-                            Tasks
+                            Tasks & projects
                           </h4>
-                          <div className="space-y-2">
+                          <div className="space-y-3">
                             {(step.tasks?.length ? step.tasks : [
-                              { title: `Review ${step.skill_name || 'the core concepts'}`, completed: false },
-                              { title: `Complete a practical ${step.skill_name || 'role'} exercise`, completed: false },
+                              { title: `Review ${step.skill_name || 'the core concepts'}`, completed: false, xp: 20, estimated_minutes: 45, type: 'learn' },
+                              { title: `Build a small ${step.skill_name || 'role'} project`, completed: false, xp: 40, estimated_minutes: 120, type: 'project' },
                             ]).map((task, taskIndex) => {
                               const taskItem = typeof task === 'string' ? { title: task, completed: false } : task;
+                              const minutes = Number(taskItem.estimated_minutes || taskItem.minutes || (taskItem.type === 'project' ? 120 : 45));
+                              const xp = Number(taskItem.xp || (taskItem.type === 'project' ? 40 : 20));
+                              const type = taskItem.type || (String(taskItem.title).toLowerCase().includes('project') ? 'project' : 'learn');
+                              const fallbackQuery = encodeURIComponent(`learn ${(step.skill_name || step.title || 'skill').trim()} ${type === 'project' ? 'project' : 'tutorial'}`);
+                              const resourceUrl = taskItem.resource_url || taskItem.url || (type === 'project'
+                                ? `https://github.com/search?q=${fallbackQuery}&type=repositories`
+                                : `https://www.youtube.com/results?search_query=${fallbackQuery}`);
+                              const resourceTitle = taskItem.resource_title || taskItem.source || (type === 'project' ? 'GitHub Projects' : 'YouTube');
                               return (
-                                <label key={`${taskItem.title}-${taskIndex}`} className="flex cursor-pointer items-start gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+                                <label key={`${taskItem.title}-${taskIndex}`} className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(taskItem.completed)}
                                     onChange={() => handleTaskToggle(step, taskIndex)}
                                     aria-label={`${taskItem.completed ? 'Mark incomplete' : 'Complete'}: ${taskItem.title}`}
-                                    className="mt-0.5 h-4 w-4 accent-emerald-600"
+                                    className="mt-1 h-4 w-4 accent-emerald-600"
                                   />
-                                  <span className={taskItem.completed ? 'text-zinc-400 line-through' : ''}>{taskItem.title}</span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className={taskItem.completed ? 'text-zinc-400 line-through' : 'text-zinc-800 dark:text-zinc-200'}>{taskItem.title}</span>
+                                      <Badge variant={type === 'project' ? 'warning' : 'default'} size="sm">{type}</Badge>
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                      <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5" />+{xp} XP</span>
+                                      <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />~{minutes} min</span>
+                                      {resourceUrl && (
+                                        <a
+                                          href={resourceUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center gap-1 text-emerald-700 hover:underline dark:text-emerald-400"
+                                        >
+                                          <ExternalLink className="h-3.5 w-3.5" />
+                                          {resourceTitle}
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
                                 </label>
                               );
                             })}

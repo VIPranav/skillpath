@@ -105,35 +105,50 @@ async def start_assessment(request: Request, body: AssessmentStartExtended):
 async def submit_answer(request: Request, body: AnswerSubmit):
     user = await get_current_user(request)
 
-    attempts_resp = (
-        supabase.table("attempts")
-        .select("assessment_id")
-        .eq("question_id", body.question_id)
-        .execute()
-    )
-
-    existing_attempt = None
-    for attempt in (attempts_resp.data or []):
+    # The first answer has no attempt row yet, so prefer the explicit
+    # assessment id sent by the client. Fall back to looking up the active
+    # assessment through a previous attempt for older clients.
+    assessment = None
+    if body.assessment_id:
         assess_resp = (
             supabase.table("assessments")
             .select("*")
-            .eq("id", attempt["assessment_id"])
+            .eq("id", body.assessment_id)
             .eq("user_id", user["id"])
             .eq("status", "in_progress")
-            .single()
+            .limit(1)
             .execute()
         )
         if assess_resp.data:
-            existing_attempt = assess_resp.data
-            break
+            assessment = assess_resp.data[0]
 
-    if not existing_attempt:
+    if not assessment:
+        attempts_resp = (
+            supabase.table("attempts")
+            .select("assessment_id")
+            .eq("question_id", body.question_id)
+            .execute()
+        )
+
+        for attempt in (attempts_resp.data or []):
+            assess_resp = (
+                supabase.table("assessments")
+                .select("*")
+                .eq("id", attempt["assessment_id"])
+                .eq("user_id", user["id"])
+                .eq("status", "in_progress")
+                .limit(1)
+                .execute()
+            )
+            if assess_resp.data:
+                assessment = assess_resp.data[0]
+                break
+
+    if not assessment:
         raise HTTPException(
             status_code=404,
             detail="No active assessment found for this question",
         )
-
-    assessment = existing_attempt
     assessment_id = assessment["id"]
 
     question_resp = (

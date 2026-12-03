@@ -120,10 +120,10 @@ export function MatchPage() {
         <div className="text-center">
           <h1 className="flex items-center justify-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
             <Target className="h-7 w-7 text-zinc-800 dark:text-zinc-100" />
-            Job match analyzer
+            Career matching
           </h1>
           <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
-            See how your skills match up against any dream job. Get personalized gaps and learning paths.
+            Compare your current skills and certifications against a target job role to identify gaps and next steps.
           </p>
         </div>
 

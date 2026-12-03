@@ -8,7 +8,7 @@ This repository contains the complete product:
 
 - **Frontend** — React single-page app in `src/`
 - **Backend** — FastAPI service in `app/`
-- **Database** — Supabase/Postgres schema, RLS policies, and seed data in `supabase/`
+- **Database** — Neon Postgres schema, RLS policies, and seed data in `supabase/`
 
 ---
 
@@ -86,7 +86,7 @@ This repository contains the complete product:
 - Agent decisions are written to `agent_logs` and shown in the Agent Log page.
 
 ### Authentication and profiles
-- Supabase Auth with administrator-provisioned email/password accounts and password reset.
+- Neon Managed Better Auth (`@neon/auth`) with email/password accounts and password reset.
 - Public self-registration and Google OAuth are disabled in the application.
 - Protected routes and per-user data access.
 - Editable profile, skills, certifications, and project portfolio.
@@ -127,10 +127,10 @@ This repository contains the complete product:
 | **Styling** | Tailwind CSS 3.4, Inter |
 | **Animation** | Framer Motion |
 | **Icons** | Lucide React |
-| **Client auth** | Supabase Auth (administrator-provisioned email/password accounts) |
+| **Client auth** | Neon Managed Better Auth (email/password accounts) |
 | **Backend** | Python, FastAPI, Uvicorn |
 | **Validation** | Pydantic v2 |
-| **Database** | Supabase Postgres with Row Level Security |
+| **Database** | Neon Postgres with Row Level Security |
 | **LLM** | Google Gemini (primary), Ollama (fallback) |
 | **Streaming** | Server-Sent Events (SSE) |
 | **Scraping** | httpx, BeautifulSoup, lxml |
@@ -155,16 +155,16 @@ This repository contains the complete product:
 └───────┬───────────────────────┬────────────────────────┬─────────────────┘
         │                       │                        │
         ▼                       ▼                        ▼
-  Supabase Postgres       Gemini / Ollama          Public job pages
+  Neon Postgres           Gemini / Ollama          Public job pages
   (service-role client)   (LLM with fallback)      (career sites)
 ```
 
 ### How the pieces fit together
 
-1. The browser signs in through Supabase Auth and keeps the session client-side.
-2. `src/api/client.js` attaches the Supabase access token to every backend request as `Authorization: Bearer ...`.
-3. FastAPI's `AuthMiddleware` reads the Supabase JWT and attaches the user to `request.state`.
-4. Routers use a Supabase service-role client for database work. The SQL schema also defines RLS policies for direct client access.
+1. The browser signs in through Neon Managed Better Auth and keeps the session client-side.
+2. `src/api/client.js` attaches the Neon Auth JWT to every backend request as `Authorization: Bearer ...`.
+3. FastAPI's `AuthMiddleware` verifies the Neon Auth JWT (EdDSA, JWKS) and attaches the user to `request.state`.
+4. Routers use a Neon Postgres connection for database work. The SQL schema also defines RLS policies for direct client access.
 5. LLM calls flow through `app/llm/client.py`, which handles retries, provider fallback, rate limits, caching, and usage logging.
 6. Mentor chat streams tokens back over SSE; agent activity is written to `agent_logs` for the Agent Log page.
 
@@ -190,7 +190,7 @@ skillpath/
 │
 ├── src/                         # React frontend
 │   ├── api/                     # Fetch client, SSE helper, mock API layer
-│   ├── auth/                    # Supabase auth context + route guard
+│   ├── auth/                    # Neon Auth context + route guard
 │   ├── components/              # Game components + mentor drawer
 │   ├── design/                  # Design system (buttons, cards, badges, theme, etc.)
 │   ├── layout/                  # App shell + mentor context
@@ -220,7 +220,7 @@ Module-specific notes live alongside the code:
 - **Node.js** 20.19+ (required by Vite 7)
 - **Python** 3.10+
 - **npm**
-- A **Supabase** project ([sign up free](https://supabase.com/))
+- A **Neon** project ([sign up free](https://console.neon.tech/)) with Neon Postgres + Neon Managed Better Auth
 - A **Gemini API key**, or a local **Ollama** installation
 
 ### Step 1: Clone the repository and install frontend dependencies
@@ -233,47 +233,77 @@ npm install
 
 ### Step 2: Create the Python environment and install backend dependencies
 
+**macOS / Linux:**
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-
-# Windows:
-# .venv\Scripts\activate
-
 pip install -r requirements.txt
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**Windows (Command Prompt):**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+pip install -r requirements.txt
+```
+
+> On Windows, if PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal and retry activation.
 
 ### Step 3: Configure environment variables
 
 Create a `.env` file in the project root:
 
+**macOS / Linux:**
+
 ```bash
 cp .env.example .env
 ```
 
-Fill in the Supabase and LLM values in `.env`. The main local settings are:
+**Windows (PowerShell):**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Windows (Command Prompt):**
+
+```bat
+copy .env.example .env
+```
+
+Fill in the Neon and LLM values in `.env`. The main local settings are:
 
 ```env
 # Frontend
 VITE_API_URL=http://localhost:8000
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
+VITE_NEON_AUTH_URL=https://your-project.neonauth.region.aws.neon.tech/neondb/auth
 USE_MOCK=false
 
 # Backend
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_KEY=your-service-role-key
-SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_JWT_SECRET=your-supabase-jwt-secret
+DATABASE_URL=postgresql://user:password@host-pooler.region.aws.neon.tech/neondb
+DATABASE_URL_UNPOOLED=postgresql://user:password@host.region.aws.neon.tech/neondb
+NEON_AUTH_BASE_URL=https://your-project.neonauth.region.aws.neon.tech/neondb/auth
+NEON_AUTH_JWKS_URL=https://your-project.neonauth.region.aws.neon.tech/neondb/auth/.well-known/jwks.json
 
-# LLM (Gemini)
+# LLM (small/efficient Gemini by default)
 LLM_PROVIDER=gemini
-LLM_MODEL=gemini-2.0-flash
+LLM_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=your-gemini-api-key
 
-# Ollama (fallback LLM provider)
+# Ollama (optional fallback; leave OLLAMA_MODEL blank to auto-pick smallest installed)
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_API_KEY=ollama
+OLLAMA_MODEL=
 
 # App
 APP_NAME=SkillPath
@@ -283,20 +313,18 @@ DEBUG=false
 CORS_ORIGINS=["http://localhost:3000", "http://localhost:5173"]
 ```
 
-> **Security:** keep service-role, JWT, and LLM keys backend-only. Never put them in a `VITE_` variable or commit `.env`.
+> **Security:** keep database credentials, JWT verification config, and LLM keys backend-only. Never put them in a `VITE_` variable or commit `.env`.
 
-For `USE_MOCK=true`, API requests use local mock data, but Supabase Auth still needs a valid frontend URL and anon key. See [Environment Variables](#environment-variables) for the full variable reference.
+For `USE_MOCK=true`, API requests use local mock data, but Neon Auth still needs a valid `VITE_NEON_AUTH_URL`. See [Environment Variables](#environment-variables) for the full variable reference.
 
-### Step 4: Set up Supabase
+### Step 4: Set up Neon
 
-Open the **SQL Editor** in your Supabase project:
+Apply the schema and (optionally) seed data to your Neon Postgres database (e.g. `psql "$DATABASE_URL_UNPOOLED" -f supabase/schema.sql`):
 
-1. For a new database, run `supabase/schema.sql` to create tables, policies, and triggers.
-2. For an existing database with the base schema, run `supabase/migrations/20261203_personalized_roadmap.sql` to add roadmap comparisons, readiness scores, and saved task checklists.
-3. For an existing database, run `supabase/migrations/20261203_profile_projects.sql` to add project portfolios to learner profiles. New databases already include this column in `schema.sql`.
-4. Optionally apply the seed files you need (see [Database Setup](#database-setup)).
-
-Enable Email under **Authentication → Sign In / Providers** and disable Google under **Authentication → Providers**. Create each fixed user in **Authentication → Users → Add user**, set their email and password, and confirm the email so they can sign in without a confirmation message. The `handle_new_user` trigger creates a matching profile row. Do not put user passwords or service-role credentials in source code.
+1. For a new database, run `supabase/schema.sql` to create tables, policies, and triggers. Neon is compatible; a portable `auth` compatibility layer is created automatically.
+2. Optionally apply the seed files you need (see [Database Setup](#database-setup)). Existing Supabase rows are **not** migrated.
+3. Enable **Neon Managed Better Auth** (`neon neon-auth enable`, or `auth: true` in `neon.ts` + `neon deploy`). Email/password is on by default; add your frontend URL as a trusted domain.
+4. Create accounts through the app's sign-up; profile rows in `public.profiles` are created automatically on first access. Do not put user passwords or database credentials in source code.
 
 ### Step 5: Start the backend
 
@@ -305,6 +333,8 @@ In terminal 1, from the repository root, with the Python virtual environment act
 ```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+> **Windows:** activate the venv first (`.\.venv\Scripts\Activate.ps1` in PowerShell, or `.venv\Scripts\activate.bat` in Command Prompt) before running `uvicorn`.
 
 - Health check: `http://localhost:8000/health`
 - API docs: `http://localhost:8000/docs`
@@ -319,7 +349,7 @@ npm run dev
 
 ### Step 7: Open the app and sign in
 
-Open the Vite URL printed in terminal 2, usually `http://localhost:5173`. Create an account or sign in with an existing Supabase Auth user.
+Open the Vite URL printed in terminal 2, usually `http://localhost:5173`. Create an account or sign in with Neon Managed Better Auth.
 
 ### Optional: use mock API data instead of starting the backend
 
@@ -329,7 +359,7 @@ Set this in `.env`:
 USE_MOCK=true
 ```
 
-The app serves API data from `src/api/mock.js` and persists mock state in `localStorage`. Supabase Auth is still required. Set `USE_MOCK=false` to use the FastAPI backend.
+The app serves API data from `src/api/mock.js` and persists mock state in `localStorage`. Neon Auth is still required. Set `USE_MOCK=false` to use the FastAPI backend.
 
 ---
 
@@ -338,18 +368,18 @@ The app serves API data from `src/api/mock.js` and persists mock state in `local
 | Variable | Used by | Description |
 |----------|---------|-------------|
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend (defaults to `http://localhost:8000`) |
-| `VITE_SUPABASE_URL` | Frontend | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase anonymous/public key |
+| `VITE_NEON_AUTH_URL` | Frontend | Neon Auth (Managed Better Auth) base URL |
 | `USE_MOCK` | Frontend | `true` serves API calls from the local mock layer |
-| `SUPABASE_URL` | Backend | Supabase project URL |
-| `SUPABASE_SERVICE_KEY` | Backend | Supabase service-role key (server-side only) |
-| `SUPABASE_ANON_KEY` | Backend | Supabase anonymous key for the anon client |
-| `SUPABASE_JWT_SECRET` | Backend | Legacy HS256 fallback; current asymmetric signing keys are verified through the project's JWKS endpoint |
+| `DATABASE_URL` | Backend | Neon pooled Postgres connection string (server-side only) |
+| `DATABASE_URL_UNPOOLED` | Backend | Neon direct Postgres connection string for migrations/seeds |
+| `NEON_AUTH_BASE_URL` | Backend | Neon Auth base URL |
+| `NEON_AUTH_JWKS_URL` | Backend | JWKS URL for verifying Neon Auth JWTs (EdDSA) |
 | `LLM_PROVIDER` | Backend | Primary LLM provider: `gemini` or `ollama` |
-| `LLM_MODEL` | Backend | Model name, e.g. `gemini-2.0-flash` |
+| `LLM_MODEL` | Backend | Primary Gemini model name; defaults to small/efficient `gemini-3.5-flash-lite` |
 | `GEMINI_API_KEY` | Backend | Google Gemini API key |
 | `OLLAMA_BASE_URL` | Backend | Ollama endpoint (default `http://localhost:11434`) |
 | `OLLAMA_API_KEY` | Backend | Ollama API key, if your setup requires one |
+| `OLLAMA_MODEL` | Backend | Optional Ollama model override; blank auto-detects the smallest installed model for fallback |
 | `LLM_RPM_LIMIT` | Backend | Global LLM request limit per minute (default `10`) |
 | `APP_NAME` | Backend | Application name shown by the API (set to `SkillPath`) |
 | `DEBUG` | Backend | Enables debug behaviour such as auto-reload when running the module directly |
@@ -464,10 +494,10 @@ All `/api/*` routes pass through the JWT auth middleware. `/health` and the Fast
 
 The backend centralizes all model access in `app/llm/`:
 
-- **Provider abstraction** — Gemini is the primary provider; Ollama is the fallback. If both fail, the API returns a graceful degraded response instead of crashing.
+- **Provider abstraction** — Gemini is the primary provider, defaulting to the small/efficient `gemini-3.5-flash-lite` model. Ollama is an optional fallback; when `OLLAMA_MODEL` is unset, the client auto-detects the smallest installed local model. If providers fail, the API returns a graceful degraded response instead of crashing.
 - **Retries** — transient 429/5xx errors and connection failures are retried with exponential backoff.
 - **Rate limiting** — a global token bucket limits LLM requests per minute, and per-user limits protect expensive features such as mentor chat.
-- **Caching** — lesson content, quiz questions, job requirements, and roadmaps are cached in Supabase to avoid repeat generation.
+- **Caching** — lesson content, quiz questions, job requirements, and roadmaps are cached in Neon Postgres to avoid repeat generation.
 - **Usage logging** — every call is recorded in `llm_usage` with provider, model, token counts, and success status.
 - **Prompt templates** — resume parsing, job extraction, quiz generation, lesson generation, roadmap planning, interview scoring, and mentor chat prompts live in `app/llm/prompts.py`.
 
@@ -544,7 +574,7 @@ The event bus emits events such as `goal_changed`, `assessment_completed`, `weak
 
 ### Backend
 
-The backend ships with a pytest suite built on FastAPI's `TestClient`. The tests run without a live Supabase project or LLM provider configured.
+The backend ships with a pytest suite built on FastAPI's `TestClient`. The tests run without a live Neon project or LLM provider configured.
 
 ```bash
 python -m venv .venv
@@ -574,14 +604,14 @@ npm run build
 
 ## Troubleshooting
 
-- **`401 Missing or invalid authorization header`** — sign in through the frontend so the API client can attach a Supabase token.
+- **`401 Missing or invalid authorization header`** — sign in through the frontend so the API client can attach a Neon Auth token.
 - **No data in the app** — apply `supabase/schema.sql` and at least one seed file, or enable `USE_MOCK=true`.
 - **Projects are missing on an existing database** — apply `supabase/migrations/20261203_profile_projects.sql`.
 - **LLM calls fail** — verify `GEMINI_API_KEY`, or switch to `LLM_PROVIDER=ollama` and make sure Ollama is running.
 - **CORS errors** — add the frontend origin to `CORS_ORIGINS` and restart the backend.
 - **Dashboard shows `NetworkError` or cannot load data** — the API and frontend are separate processes. Start Uvicorn and Vite in separate terminals, check `http://localhost:8000/health`, and make sure `VITE_API_URL` points to that backend. If Vite selected a different port, add that exact frontend origin to `CORS_ORIGINS` and restart Uvicorn.
-- **Roadmap generation fails** — confirm the profile has a target role, the Supabase roadmap tables/migrations are applied, and the backend can reach Supabase. LLM failures should fall back to a gap-based plan; database or authentication failures still need their underlying configuration fixed.
-- **Supabase auth does not work** — confirm `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and add the frontend URL to the allowed redirect URLs in Supabase.
+- **Roadmap generation fails** — confirm the profile has a target role, the roadmap tables/migrations are applied, and the backend can reach Neon. LLM failures should fall back to a gap-based plan; database or authentication failures still need their underlying configuration fixed.
+- **Neon Auth does not work** — confirm `VITE_NEON_AUTH_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, and add the frontend URL to trusted domains.
 - **Backend import errors** — run `uvicorn app.main:app` from the repository root so the `app` package is importable.
 
 ---
@@ -640,7 +670,7 @@ SOFTWARE.
 
 ## Acknowledgments
 
-- [Supabase](https://supabase.com/) — authentication, Postgres, and storage
+- [Neon](https://neon.com/) — Managed Better Auth + serverless Postgres
 - [FastAPI](https://fastapi.tiangolo.com/) — Python API framework
 - [Vite](https://vitejs.dev/) — frontend build tool
 - [React](https://react.dev/) — UI library

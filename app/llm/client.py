@@ -18,9 +18,42 @@ from app.llm.prompts import (
     INTERVIEW_QUESTIONS_PROMPT,
     INTERVIEW_SCORING_PROMPT,
     MENTOR_SYSTEM_PROMPT,
+    MENTOR_SUMMARIZE_PROMPT,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def parse_json_response(content: str, default: Any = None) -> Any:
+    """Extract JSON from an LLM response, tolerating markdown fences."""
+    if not content or not isinstance(content, str):
+        return default
+
+    text = content.strip().lstrip("\ufeff")
+    if text.startswith("```"):
+        first_newline = text.find("\n")
+        if first_newline != -1:
+            text = text[first_newline + 1 :]
+        if text.rstrip().endswith("```"):
+            text = text.rstrip()[:-3]
+        text = text.strip()
+
+    try:
+        return json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # Fall back to the outermost JSON object/array in the response.
+    for opener, closer in (("[", "]"), ("{", "}")):
+        start = text.find(opener)
+        end = text.rfind(closer)
+        if start != -1 and end > start:
+            try:
+                return json.loads(text[start : end + 1])
+            except (json.JSONDecodeError, TypeError):
+                continue
+
+    return default
 
 
 class LLMError(Exception):
@@ -31,21 +64,69 @@ class LLMClient:
     def __init__(self):
         self._gemini_client: Optional[httpx.AsyncClient] = None
         self._ollama_client: Optional[httpx.AsyncClient] = None
+        self._gemini_loop = None
+        self._ollama_loop = None
         self._rate_limiter = global_rate_limiter
         self._primary_provider = settings.LLM_PROVIDER
         self._fallback_provider = "ollama" if self._primary_provider == "gemini" else "gemini"
         self._model = settings.LLM_MODEL
+        self._ollama_model = (settings.OLLAMA_MODEL or "").strip() or None
         self._timeout = httpx.Timeout(60.0, connect=10.0)
         self._max_retries = 3
 
+    @property
+    def _has_gemini_key(self) -> bool:
+        key = (settings.GEMINI_API_KEY or "").strip()
+        return bool(key) and not key.lower().startswith(("your-", "your_", "replace"))
+
+    async def _resolve_ollama_model(self) -> str:
+        """Pick an installed Ollama model instead of reusing the Gemini name."""
+        if self._ollama_model:
+            return self._ollama_model
+
+        configured = (self._model or "").strip()
+        if configured and "gemini" not in configured.lower():
+            self._ollama_model = configured
+            return self._ollama_model
+
+        try:
+            client = self._get_ollama_client()
+            response = await client.get(f"{settings.OLLAMA_BASE_URL}/api/tags", timeout=5.0)
+            response.raise_for_status()
+            models = response.json().get("models") or []
+            if models:
+                # Prefer the smallest installed model: large models may not fit
+                # in the machine's available memory.
+                models = sorted(models, key=lambda item: item.get("size") or float("inf"))
+                self._ollama_model = models[0].get("name") or models[0].get("model")
+        except Exception as error:
+            logger.warning("Could not discover Ollama models: %s", error)
+
+        if not self._ollama_model:
+            self._ollama_model = "llama3.2"
+        logger.info("Using Ollama model %s", self._ollama_model)
+        return self._ollama_model
+
     def _get_gemini_client(self) -> httpx.AsyncClient:
-        if self._gemini_client is None or self._gemini_client.is_closed:
+        loop = asyncio.get_running_loop()
+        if (
+            self._gemini_client is None
+            or self._gemini_client.is_closed
+            or self._gemini_loop is not loop
+        ):
             self._gemini_client = httpx.AsyncClient(timeout=self._timeout)
+            self._gemini_loop = loop
         return self._gemini_client
 
     def _get_ollama_client(self) -> httpx.AsyncClient:
-        if self._ollama_client is None or self._ollama_client.is_closed:
+        loop = asyncio.get_running_loop()
+        if (
+            self._ollama_client is None
+            or self._ollama_client.is_closed
+            or self._ollama_loop is not loop
+        ):
             self._ollama_client = httpx.AsyncClient(timeout=self._timeout)
+            self._ollama_loop = loop
         return self._ollama_client
 
     async def close(self):
@@ -53,6 +134,10 @@ class LLMClient:
             await self._gemini_client.aclose()
         if self._ollama_client and not self._ollama_client.is_closed:
             await self._ollama_client.aclose()
+        self._gemini_client = None
+        self._ollama_client = None
+        self._gemini_loop = None
+        self._ollama_loop = None
 
     async def _call_gemini(
         self,
@@ -122,6 +207,7 @@ class LLMClient:
         response_model: Type[BaseModel] = None,
     ) -> dict:
         url = f"{settings.OLLAMA_BASE_URL}/api/chat"
+        model = await self._resolve_ollama_model()
 
         messages = []
         if system_prompt:
@@ -129,7 +215,7 @@ class LLMClient:
         messages.append({"role": "user", "content": prompt})
 
         body = {
-            "model": self._model,
+            "model": model,
             "messages": messages,
             "stream": False,
             "options": {
@@ -152,7 +238,7 @@ class LLMClient:
             "prompt_tokens": prompt_count,
             "completion_tokens": eval_count,
             "provider": "ollama",
-            "model": self._model,
+            "model": model,
         }
 
         if response_model and text_content:
@@ -201,20 +287,30 @@ class LLMClient:
         raise LLMError(f"All retries exhausted for {provider}: {last_error}")
 
     async def _log_usage(self, feature: str, user_id: Optional[str], result: dict, success: bool):
+        payload = {
+            "feature": feature,
+            "user_id": user_id,
+            "provider": result.get("provider", "unknown"),
+            "model": result.get("model", "unknown"),
+            "prompt_tokens": result.get("prompt_tokens", 0),
+            "completion_tokens": result.get("completion_tokens", 0),
+            "total_tokens": result.get("prompt_tokens", 0) + result.get("completion_tokens", 0),
+            "success": success,
+            "cached": False,
+        }
         try:
             from app.core.database import supabase
-            supabase.table("llm_usage").insert({
-                "feature": feature,
-                "user_id": user_id,
-                "provider": result.get("provider", "unknown"),
-                "model": result.get("model", "unknown"),
-                "prompt_tokens": result.get("prompt_tokens", 0),
-                "completion_tokens": result.get("completion_tokens", 0),
-                "total_tokens": result.get("prompt_tokens", 0) + result.get("completion_tokens", 0),
-                "success": success,
-                "cached": False,
-            }).execute()
+            supabase.table("llm_usage").insert(payload).execute()
         except Exception as e:
+            # Older databases do not have llm_usage.user_id yet.
+            if "user_id" in str(e):
+                payload.pop("user_id", None)
+                try:
+                    from app.core.database import supabase
+                    supabase.table("llm_usage").insert(payload).execute()
+                    return
+                except Exception as retry_error:
+                    e = retry_error
             logger.warning(f"Failed to log LLM usage: {e}")
 
     async def generate(
@@ -237,27 +333,38 @@ class LLMClient:
         degraded = False
         provider_used = self._primary_provider
 
-        try:
-            result = await self._call_with_retry(
-                self._primary_provider, prompt, system_prompt, max_tokens, temperature, response_model
-            )
-        except Exception as primary_error:
-            logger.warning(f"Primary provider ({self._primary_provider}) failed: {primary_error}")
+        providers = [self._primary_provider]
+        if self._fallback_provider and self._fallback_provider != self._primary_provider:
+            providers.append(self._fallback_provider)
+
+        # Don't waste time on a Gemini call when no usable key is configured.
+        if not self._has_gemini_key:
+            providers = [provider for provider in providers if provider != "gemini"]
+        if not providers:
+            providers = [self._primary_provider]
+
+        last_error = None
+        for index, provider in enumerate(providers):
             try:
                 result = await self._call_with_retry(
-                    self._fallback_provider, prompt, system_prompt, max_tokens, temperature, response_model
+                    provider, prompt, system_prompt, max_tokens, temperature, response_model
                 )
-                provider_used = self._fallback_provider
-                degraded = True
-            except Exception as fallback_error:
-                logger.error(f"Both providers failed: {fallback_error}")
-                await self._log_usage(feature, user_id, {"provider": "none"}, False)
-                return {
-                    "content": "I'm having trouble right now. Please try again in a moment.",
-                    "degraded": True,
-                    "provider": "none",
-                    "tokens": 0,
-                }
+                provider_used = provider
+                degraded = index > 0
+                break
+            except Exception as provider_error:
+                last_error = provider_error
+                logger.warning(f"Provider ({provider}) failed: {provider_error}")
+
+        if result is None:
+            logger.error(f"All providers failed: {last_error}")
+            await self._log_usage(feature, user_id, {"provider": "none"}, False)
+            return {
+                "content": "I'm having trouble right now. Please try again in a moment.",
+                "degraded": True,
+                "provider": "none",
+                "tokens": 0,
+            }
 
         total_tokens = result.get("prompt_tokens", 0) + result.get("completion_tokens", 0)
         await self._log_usage(feature, user_id, result, True)
@@ -284,21 +391,28 @@ class LLMClient:
             return
 
         provider = self._primary_provider
-        try:
-            async for chunk in self._stream_from_provider(provider, prompt, system_prompt):
-                yield chunk
-                return
-        except Exception as e:
-            logger.warning(f"Stream failed on {provider}: {e}")
+        providers = [self._primary_provider, self._fallback_provider]
+        if not self._has_gemini_key:
+            providers = [item for item in providers if item != "gemini"]
+        if not providers:
+            providers = [provider]
 
-        try:
-            fallback = self._fallback_provider
-            async for chunk in self._stream_from_provider(fallback, prompt, system_prompt):
-                yield chunk
+        for provider in providers:
+            yielded = False
+            try:
+                async for chunk in self._stream_from_provider(provider, prompt, system_prompt):
+                    yielded = True
+                    yield chunk
                 return
-        except Exception as e:
-            logger.error(f"Stream failed on both providers: {e}")
-            yield f"data: {json.dumps({'error': 'Service temporarily unavailable'})}\n\n"
+            except Exception as e:
+                logger.warning(f"Stream failed on {provider}: {e}")
+                if yielded:
+                    # The client already received partial content; stop cleanly.
+                    yield f"data: {json.dumps({'error': 'Stream interrupted'})}\n\n"
+                    return
+
+        logger.error("Stream failed on all providers")
+        yield f"data: {json.dumps({'error': 'Service temporarily unavailable'})}\n\n"
 
     async def _stream_from_provider(self, provider: str, prompt: str, system_prompt: str) -> AsyncGenerator[str, None]:
         if provider == "gemini":
@@ -344,6 +458,7 @@ class LLMClient:
 
     async def _stream_ollama(self, prompt: str, system_prompt: str) -> AsyncGenerator[str, None]:
         url = f"{settings.OLLAMA_BASE_URL}/api/chat"
+        model = await self._resolve_ollama_model()
 
         messages = []
         if system_prompt:
@@ -351,7 +466,7 @@ class LLMClient:
         messages.append({"role": "user", "content": prompt})
 
         body = {
-            "model": self._model,
+            "model": model,
             "messages": messages,
             "stream": True,
             "options": {"num_predict": 2048, "temperature": 0.7},
@@ -387,16 +502,22 @@ class LLMClient:
                 feature="resume_parser",
             )
             content = result.get("content", "")
-            try:
-                return json.loads(content) if content else {"skills": [], "certifications": []}
-            except json.JSONDecodeError:
-                return {"skills": [], "certifications": []}
+            data = parse_json_response(content, None)
+            return data if isinstance(data, dict) else {"skills": [], "certifications": []}
 
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400 * 7)
         return data
 
     async def extract_job_requirements(self, page_texts: list[dict]) -> dict:
-        job_str = json.dumps([{"url": p.get("url", ""), "title": p.get("title", ""), "text": (p.get("text") or "")[:1000]} for p in page_texts[:5]])
+        pages = [p for p in (page_texts or []) if isinstance(p, dict)]
+        job_str = json.dumps([
+            {
+                "url": p.get("url", ""),
+                "title": p.get("title", ""),
+                "text": (p.get("text") or p.get("text_snippet") or "")[:1000],
+            }
+            for p in pages[:5]
+        ])
         cache_key = make_cache_key("job_reqs", job_str[:500])
 
         async def _generate():
@@ -408,10 +529,8 @@ class LLMClient:
                 feature="job_parser",
             )
             content = result.get("content", "")
-            try:
-                return json.loads(content) if content else {"required_skills": [], "preferred_skills": [], "certifications": [], "experience_level": "", "sources": []}
-            except json.JSONDecodeError:
-                return {"required_skills": [], "preferred_skills": [], "certifications": [], "experience_level": "", "sources": []}
+            data = parse_json_response(content, None)
+            return data if isinstance(data, dict) else {"required_skills": [], "preferred_skills": [], "certifications": [], "experience_level": "", "sources": []}
 
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400 * 3)
         return data
@@ -428,11 +547,8 @@ class LLMClient:
                 feature="question_gen",
             )
             content = result.get("content", "")
-            try:
-                data = json.loads(content)
-                return data if isinstance(data, list) else []
-            except json.JSONDecodeError:
-                return []
+            data = parse_json_response(content, None)
+            return data if isinstance(data, list) else []
 
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400 * 30)
         return data
@@ -449,11 +565,8 @@ class LLMClient:
                 feature="lesson_gen",
             )
             content = result.get("content", "")
-            try:
-                data = json.loads(content)
-                return data if isinstance(data, dict) else {}
-            except json.JSONDecodeError:
-                return {}
+            data = parse_json_response(content, None)
+            return data if isinstance(data, dict) else {}
 
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400 * 30)
         return data
@@ -497,13 +610,19 @@ class LLMClient:
                 feature="roadmap_planning",
             )
             content = result.get("content", "")
-            try:
-                data = json.loads(content)
-                return data if isinstance(data, list) else []
-            except json.JSONDecodeError:
-                return []
+            data = parse_json_response(content, None)
+            return data if isinstance(data, list) else []
 
-        cache_key = f"roadmap:{goal_role}:{goal_company}:{hash(skills_str + certifications_str + target_skills_str + target_certifications_str + gaps_str)}"
+        cache_key = make_cache_key(
+            "roadmap",
+            goal_role,
+            goal_company,
+            skills_str,
+            certifications_str,
+            target_skills_str,
+            target_certifications_str,
+            gaps_str,
+        )
         data, cached = await get_cached_or_generate(cache_key, _generate, ttl_seconds=86400)
         return data
 
@@ -518,10 +637,8 @@ class LLMClient:
             feature="interview_scoring",
         )
         content = result.get("content", "")
-        try:
-            return json.loads(content) if content else {"overall_score": 0, "overall_feedback": "Unable to score.", "answer_scores": []}
-        except json.JSONDecodeError:
-            return {"overall_score": 0, "overall_feedback": "Unable to score.", "answer_scores": []}
+        data = parse_json_response(content, None)
+        return data if isinstance(data, dict) else {"overall_score": 0, "overall_feedback": "Unable to score.", "answer_scores": []}
 
     def build_mentor_system_prompt(
         self,
