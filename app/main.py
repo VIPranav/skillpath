@@ -1,0 +1,292 @@
+from fastapi import FastAPI, Request, Query
+from fastapi.middleware.cors import CORSMiddleware
+from typing import Optional
+import logging
+
+from app.core.config import settings
+from app.core.auth import AuthMiddleware
+from app.core.errors import register_error_handlers
+from app.core.database import supabase
+from app.core.models import HealthResponse, CatalogItem, UsageResponse, GamificationResponse
+
+from app.profile.router import router as profile_router
+from app.gamification.router import router as gamification_router
+from app.assessment.router import router as assessment_router
+from app.learning.router import router as learning_router
+from app.jobs.router import router as jobs_router
+from app.match.router import router as match_router
+from app.mentor.router import router as mentor_router
+from app.interview.router import router as interview_router
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="PathUp - Career/Learning Guidance Portal API",
+    version="1.0.0"
+)
+
+origins = [o.strip() for o in settings.CORS_ORIGINS.split(",")]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.add_middleware(AuthMiddleware)
+
+register_error_handlers(app)
+
+app.include_router(profile_router)
+app.include_router(gamification_router)
+app.include_router(assessment_router)
+app.include_router(learning_router)
+app.include_router(jobs_router)
+app.include_router(match_router)
+app.include_router(mentor_router)
+app.include_router(interview_router)
+
+
+@app.get("/health", response_model=HealthResponse, tags=["system"])
+async def health_check():
+    return HealthResponse(status="healthy", app_name=settings.APP_NAME, version="1.0.0")
+
+
+@app.get("/api/catalog", response_model=list[CatalogItem], tags=["catalog"])
+async def get_catalog(request: Request):
+    user_id = getattr(request.state, "user", None)
+    if user_id:
+        user_id = user_id.get("id") if isinstance(user_id, dict) else user_id
+    
+    items = []
+    
+    try:
+        lessons_resp = supabase.table("lessons").select("skill_name, title, difficulty, estimated_minutes, topic").execute()
+        if lessons_resp.data:
+            for lesson in lessons_resp.data:
+                items.append(CatalogItem(
+                    skill_name=lesson.get("skill_name", ""),
+                    title=lesson.get("title", ""),
+                    difficulty=lesson.get("difficulty"),
+                    estimated_minutes=lesson.get("estimated_minutes"),
+                    topic=lesson.get("topic", "skill")
+                ))
+    except Exception as e:
+        logger.warning(f"Failed to fetch lessons for catalog: {e}")
+    
+    default_paths = [
+        CatalogItem(skill_name="Software Engineer", title="Software Engineering Career Path", difficulty=3, estimated_minutes=120, topic="career_path"),
+        CatalogItem(skill_name="Frontend Engineer", title="Frontend Development Career Path", difficulty=3, estimated_minutes=100, topic="career_path"),
+        CatalogItem(skill_name="Backend Engineer", title="Backend Development Career Path", difficulty=3, estimated_minutes=120, topic="career_path"),
+        CatalogItem(skill_name="Data Engineer", title="Data Engineering Career Path", difficulty=4, estimated_minutes=150, topic="career_path"),
+        CatalogItem(skill_name="DevOps Engineer", title="DevOps/SRE Career Path", difficulty=4, estimated_minutes=130, topic="career_path"),
+        CatalogItem(skill_name="Python", title="Python Programming", difficulty=2, estimated_minutes=60, topic="skill"),
+        CatalogItem(skill_name="JavaScript", title="JavaScript Fundamentals", difficulty=2, estimated_minutes=45, topic="skill"),
+        CatalogItem(skill_name="React", title="React Framework", difficulty=3, estimated_minutes=90, topic="skill"),
+        CatalogItem(skill_name="SQL", title="SQL Databases", difficulty=2, estimated_minutes=50, topic="skill"),
+        CatalogItem(skill_name="System Design", title="System Design Basics", difficulty=4, estimated_minutes=120, topic="skill"),
+    ]
+    
+    for dp in default_paths:
+        if not any(i.skill_name == dp.skill_name and i.topic == dp.topic for i in items):
+            items.append(dp)
+    
+    return items
+
+
+@app.get("/api/roadmap", tags=["roadmap"])
+async def get_roadmap(request: Request):
+    from app.core.auth import get_current_user
+    user = await get_current_user(request)
+    user_id = user["id"]
+    
+    roadmap_resp = (
+        supabase.table("roadmaps")
+        .select("*")
+        .eq("user_id", user_id)
+        .eq("status", "active")
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    
+    if not roadmap_resp.data:
+        return {"roadmap": None, "message": "No active roadmap. Set a goal and generate one."}
+    
+    roadmap = roadmap_resp.data[0]
+    
+    steps_resp = (
+        supabase.table("roadmap_steps")
+        .select("*")
+        .eq("roadmap_id", roadmap["id"])
+        .order("order_index")
+        .execute()
+    )
+    
+    return {
+        "id": roadmap["id"],
+        "goal_role": roadmap.get("goal_role"),
+        "goal_company": roadmap.get("goal_company"),
+        "status": roadmap.get("status"),
+        "generated_at": roadmap.get("generated_at"),
+        "version": roadmap.get("version"),
+        "steps": steps_resp.data or [],
+    }
+
+
+@app.post("/api/roadmap/regenerate", tags=["roadmap"])
+async def regenerate_roadmap(request: Request, body: Optional[dict] = None):
+    from app.core.auth import get_current_user
+    from app.llm.rate_limiter import per_user_rate_limiter
+    from datetime import datetime, timezone, timedelta
+    
+    user = await get_current_user(request)
+    user_id = user["id"]
+    
+    allowed, _ = await per_user_rate_limiter.check_limit(user_id, "roadmap_regeneration")
+    if not allowed:
+        raise Exception("Roadmap can only be regenerated once every 10 minutes.")
+    
+    profile_resp = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
+    profile = profile_resp.data if profile_resp.data else {}
+    
+    goal_role = body.get("target_role") if body else None
+    goal_role = goal_role or profile.get("goal_role")
+    goal_company = body.get("company") if body else None
+    goal_company = goal_company or profile.get("goal_company")
+    
+    if not goal_role:
+        raise Exception("Please set a goal role first via POST /api/me/goal")
+    
+    skills_resp = supabase.table("skills").select("name, level").eq("user_id", user_id).execute()
+    current_skills = skills_resp.data or []
+    
+    from app.llm.client import llm_client
+    roadmap_data = await llm_client.plan_roadmap(goal_role, current_skills, [])
+    
+    existing_roadmap_resp = (
+        supabase.table("roadmaps")
+        .select("id, version")
+        .eq("user_id", user_id)
+        .eq("status", "active")
+        .limit(1)
+        .execute()
+    )
+    
+    if existing_roadmap_resp.data:
+        old_roadmap = existing_roadmap_resp.data[0]
+        supabase.table("roadmaps").update({"status": "archived"}).eq("id", old_roadmap["id"]).execute()
+        new_version = old_roadmap.get("version", 1) + 1
+    else:
+        new_version = 1
+    
+    roadmap_create = supabase.table("roadmaps").insert({
+        "user_id": user_id,
+        "goal_role": goal_role,
+        "goal_company": goal_company,
+        "status": "active",
+        "version": new_version,
+    }).execute()
+    
+    if not roadmap_create.data:
+        raise Exception("Failed to create roadmap")
+    
+    roadmap_id = roadmap_create.data[0]["id"]
+    
+    steps_to_insert = []
+    for i, step in enumerate(roadmap_data.get("steps", [])):
+        steps_to_insert.append({
+            "roadmap_id": roadmap_id,
+            "order_index": i,
+            "title": step.get("title", f"Step {i+1}"),
+            "description": step.get("description", ""),
+            "skill_name": step.get("skill_name", ""),
+            "estimated_hours": step.get("estimated_hours"),
+            "status": "not_started",
+        })
+    
+    if steps_to_insert:
+        supabase.table("roadmap_steps").insert(steps_to_insert).execute()
+    
+    supabase.table("notifications").insert({
+        "user_id": user_id,
+        "type": "roadmap_updated",
+        "title": "Roadmap Updated",
+        "message": f"Your learning roadmap for {goal_role} has been regenerated.",
+        "action_url": "/roadmap",
+    }).execute()
+    
+    final_steps = supabase.table("roadmap_steps").select("*").eq("roadmap_id", roadmap_id).order("order_index").execute()
+    
+    return {
+        "id": roadmap_id,
+        "goal_role": goal_role,
+        "goal_company": goal_company,
+        "version": new_version,
+        "steps": final_steps.data or [],
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/api/agent-log", tags=["system"])
+async def get_agent_logs(request: Request, limit: int = Query(50, ge=1, le=200)):
+    from app.core.auth import get_current_user
+    user = await get_current_user(request)
+    
+    resp = (
+        supabase.table("agent_logs")
+        .select("*")
+        .eq("user_id", user["id"])
+        .order("created_at", desc=True)
+        .limit(limit)
+        .execute()
+    )
+    return {"logs": resp.data or [], "count": len(resp.data) if resp.data else 0}
+
+
+@app.get("/api/usage", tags=["system"])
+async def get_usage_stats(request: Request):
+    from app.core.auth import get_current_user
+    user = await get_current_user(request)
+    
+    resp = (
+        supabase.table("llm_usage")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(100)
+        .execute()
+    )
+    
+    logs = resp.data or []
+    total_calls = len(logs)
+    total_tokens = sum(l.get("total_tokens", 0) for l in logs)
+    
+    by_feature = {}
+    today_calls = 0
+    from datetime import datetime, timezone
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    
+    for log in logs:
+        feature = log.get("feature", "unknown")
+        by_feature[feature] = by_feature.get(feature, 0) + 1
+        
+        try:
+            created = log.get("created_at", "")
+            if created and isinstance(created, str) and created > today_start.isoformat():
+                today_calls += 1
+        except Exception:
+            pass
+    
+    return {
+        "total_calls": total_calls,
+        "total_tokens": total_tokens,
+        "by_feature": by_feature,
+        "today_calls": today_calls,
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=settings.DEBUG)
